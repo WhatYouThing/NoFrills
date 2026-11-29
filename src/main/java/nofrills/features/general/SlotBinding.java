@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -22,23 +23,25 @@ import nofrills.events.EventListener;
 import nofrills.events.InputEvent;
 import nofrills.events.ScreenRenderEvent;
 import nofrills.events.TooltipRenderEvent;
-import nofrills.hud.clickgui.Settings;
+import nofrills.hud.clickgui.SettingsScreen;
 import nofrills.hud.clickgui.components.FlatTextbox;
+import nofrills.hud.clickgui.settings.*;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
+import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
 import static nofrills.Main.mc;
 
 @EventListener
 public final class SlotBinding {
     public static final Feature instance = new Feature("slotBinding");
 
-    public static final SettingKeybind keybind = new SettingKeybind(GLFW.GLFW_KEY_UNKNOWN, "keybind", instance.key());
+    public static final SettingKeybind keybind = new SettingKeybind(InputConstants.UNKNOWN, "keybind", instance.key());
     public static final SettingJson data = new SettingJson(new JsonObject(), "data", instance.key());
     public static final SettingBool lines = new SettingBool(false, "lines", instance.key());
     public static final SettingDouble lineWidth = new SettingDouble(2.0, "lineWidth", instance.key());
@@ -46,6 +49,7 @@ public final class SlotBinding {
     public static final SettingColor binding = new SettingColor(RenderColor.fromHex(0x00ff00), "bindingColor", instance.key());
     public static final SettingColor bound = new SettingColor(RenderColor.fromHex(0x00ffff), "boundColor", instance.key());
 
+    private static final ConcurrentHashMap<String, Integer> lastSwapCache = new ConcurrentHashMap<>();
     private static final BoundSlot emptySlot = new BoundSlot(-1);
     public static BoundSlot lastSlot = emptySlot;
 
@@ -85,6 +89,7 @@ public final class SlotBinding {
                 }
             }
         });
+        lastSwapCache.clear();
     }
 
     public static Optional<JsonObject> findPresetByName(String name) {
@@ -101,13 +106,13 @@ public final class SlotBinding {
 
     public static List<FlowLayout> getSettingsList() {
         List<FlowLayout> list = new ArrayList<>();
-        list.add(new Settings.Description("Using Binds", "Shift + Left click to swap items with the other bound slot."));
-        list.add(new Settings.Description("Adding Binds", "Hover over a slot, press the keybind, move your cursor to another slot, and release the keybind."));
-        list.add(new Settings.Description("Deleting Binds", "Press and release the keybind over a slot to clear every bound slot."));
-        list.add(new Settings.Separator("Presets"));
-        Settings.BigButton button = new Settings.BigButton("Save New Preset", btn -> {
+        list.add(new Description("Using Binds", "Shift + Left click to swap items with the other bound slot."));
+        list.add(new Description("Adding Binds", "Hover over a slot, press the keybind, move your cursor to another slot, and release the keybind."));
+        list.add(new Description("Deleting Binds", "Press and release the keybind over a slot to clear every bound slot."));
+        list.add(new Separator("Presets"));
+        BigButton button = new BigButton("Save New Preset", btn -> {
             savePreset("New preset");
-            mc.setScreen(buildSettings());
+            mc.gui.setScreen(buildSettings());
         });
         button.button.tooltip(Component.literal("Saves your current slot binding configuration as a preset.\nCan be loaded at any time to quickly change your binds."));
         button.button.verticalSizing(Sizing.fixed(18));
@@ -118,18 +123,18 @@ public final class SlotBinding {
                 list.add(new Setting(i));
             }
         }
-        list.add(new Settings.Separator("Settings"));
-        list.add(new Settings.Keybind("Keybind", SlotBinding.keybind, "The keybind used for creating and removing slot binding combinations."));
-        list.add(new Settings.Toggle("Show Lines", SlotBinding.lines, "Draw lines between the slot you're hovering over, and any slots bound to it."));
-        list.add(new Settings.Toggle("Show Borders", SlotBinding.borders, "Draw borders around any slot that is bound to the slot you're hovering over."));
-        list.add(new Settings.SliderDouble("Line Width", 0.1, 5.0, 0.1, SlotBinding.lineWidth, "The width of the lines"));
-        list.add(new Settings.ColorPicker("Binding Color", SlotBinding.binding, "The color used to display the bind you are currently creating."));
-        list.add(new Settings.ColorPicker("Bound Color", SlotBinding.bound, "The color used to display existing slot binds."));
+        list.add(new Separator("Settings"));
+        list.add(new Keybind("Keybind", SlotBinding.keybind, "The keybind used for creating and removing slot binding combinations."));
+        list.add(new Toggle("Show Lines", SlotBinding.lines, "Draw lines between the slot you're hovering over, and any slots bound to it."));
+        list.add(new Toggle("Show Borders", SlotBinding.borders, "Draw borders around any slot that is bound to the slot you're hovering over."));
+        list.add(new SliderDouble("Line Width", 0.1, 5.0, 0.1, SlotBinding.lineWidth, "The width of the lines"));
+        list.add(new ColorPicker("Binding Color", SlotBinding.binding, "The color used to display the bind you are currently creating."));
+        list.add(new ColorPicker("Bound Color", SlotBinding.bound, "The color used to display existing slot binds."));
         return list;
     }
 
-    public static Settings buildSettings() {
-        Settings settings = new Settings(getSettingsList());
+    public static SettingsScreen buildSettings() {
+        SettingsScreen settings = new SettingsScreen(getSettingsList());
         settings.setTitle(Component.literal("Slot Binding"));
         return settings;
     }
@@ -150,41 +155,39 @@ public final class SlotBinding {
 
     @EventHandler
     private static void onInput(InputEvent event) {
-        if (instance.isActive() && mc.screen instanceof InventoryScreen inventory) {
+        if (instance.isActive() && mc.gui.screen() instanceof InventoryScreen inventory) {
             BoundSlot focused = new BoundSlot(Utils.getFocusedSlot());
-            if (event.key == GLFW.GLFW_MOUSE_BUTTON_LEFT && event.action == GLFW.GLFW_PRESS && event.modifiers == GLFW.GLFW_MOD_SHIFT && focused.isValid()) {
+            if (event.isMouse && event.mouseInput.button() == MOUSE_BUTTON_LEFT && event.modifiers == InputConstants.MOD_SHIFT && focused.isValid()) {
                 int syncId = inventory.getMenu().containerId;
                 if (focused.isHotbar() && focused.hasData()) {
                     JsonObject object = data.value().get(focused.getName()).getAsJsonObject();
                     JsonArray binds = object.get("binds").getAsJsonArray();
-                    int last = object.get("last").getAsInt();
+                    int last = lastSwapCache.getOrDefault(focused.getName(), 0);
                     int first = !binds.isEmpty() ? binds.get(0).getAsInt() : 0;
                     if (last != 0 || first != 0) {
-                        mc.gameMode.handleContainerInput(syncId, last != 0 ? last : first, focused.toHotbar() - 1, ContainerInput.SWAP, mc.player);
-                        event.cancel();
+                        event.consume(() -> Utils.click(syncId, last != 0 ? last : first, focused.toHotbar() - 1, ContainerInput.SWAP));
                     }
                 } else {
                     for (BoundSlot slot : getHotbarSlots()) {
                         JsonArray array = data.value().get(slot.getName()).getAsJsonObject().get("binds").getAsJsonArray();
                         if (array.contains(new JsonPrimitive(focused.id))) {
-                            mc.gameMode.handleContainerInput(syncId, focused.id, slot.toHotbar() - 1, ContainerInput.SWAP, mc.player);
-                            data.edit(value -> value.get(slot.getName()).getAsJsonObject().addProperty("last", focused.id));
-                            event.cancel();
+                            event.consume(() -> {
+                                Utils.click(syncId, focused.id, slot.toHotbar() - 1, ContainerInput.SWAP);
+                                lastSwapCache.put(slot.getName(), focused.id);
+                            });
                         }
                     }
                 }
             }
             if (keybind.value() == event.key) {
-                if (event.action == GLFW.GLFW_PRESS && focused.isValid()) {
+                if (event.action == InputConstants.PRESS && focused.isValid()) {
                     lastSlot = focused;
                 }
-                if (event.action == GLFW.GLFW_RELEASE) {
+                if (event.action == InputConstants.RELEASE) {
                     if (focused.isValid() && lastSlot.equals(focused)) {
                         if (focused.isHotbar() && focused.hasData()) {
-                            data.edit(value -> {
-                                value.get(focused.getName()).getAsJsonObject().add("binds", new JsonArray());
-                                value.get(focused.getName()).getAsJsonObject().addProperty("last", 0);
-                            });
+                            data.edit(value -> value.get(focused.getName()).getAsJsonObject().add("binds", new JsonArray()));
+                            lastSwapCache.remove(focused.getName());
                             sendSuccess(Utils.format("Cleared every bind from hotbar slot {}.", focused.toHotbar()));
                         } else {
                             for (BoundSlot slot : getHotbarSlots()) {
@@ -192,6 +195,7 @@ public final class SlotBinding {
                                     JsonArray array = value.get(slot.getName()).getAsJsonObject().get("binds").getAsJsonArray();
                                     if (array.remove(new JsonPrimitive(focused.id))) {
                                         sendSuccess(Utils.format("Successfully unbound slot from hotbar slot {}.", slot.toHotbar()));
+                                        lastSwapCache.remove(focused.getName());
                                     }
                                 });
                             }
@@ -204,12 +208,12 @@ public final class SlotBinding {
                                 JsonArray array = value.get(hotbarSlot.getName()).getAsJsonObject().get("binds").getAsJsonArray();
                                 if (array.remove(new JsonPrimitive(slot.id))) {
                                     sendAlert(Utils.format("The target is already bound to hotbar slot {}, replacing the bind.", slot.toHotbar()));
+                                    lastSwapCache.remove(focused.getName());
                                     break;
                                 }
                             }
                             if (!value.has(hotbar.getName())) {
                                 JsonObject object = new JsonObject();
-                                object.addProperty("last", 0);
                                 object.add("binds", new JsonArray());
                                 value.add(hotbar.getName(), object);
                             }
@@ -221,13 +225,14 @@ public final class SlotBinding {
                     }
                     lastSlot = emptySlot;
                 }
+                event.cancel();
             }
         }
     }
 
     @EventHandler
     private static void onRender(ScreenRenderEvent.Before event) {
-        if (instance.isActive() && mc.screen instanceof InventoryScreen && event.focusedSlot != null) {
+        if (instance.isActive() && mc.gui.screen() instanceof InventoryScreen && event.focusedSlot != null) {
             BoundSlot focused = new BoundSlot(event.focusedSlot);
             if (focused.isHotbar() && focused.hasData()) {
                 for (JsonElement element : data.value().get(focused.getName()).getAsJsonObject().get("binds").getAsJsonArray()) {
@@ -261,7 +266,7 @@ public final class SlotBinding {
     }
 
     @EventHandler
-    private static void onBeforeTooltip(TooltipRenderEvent.Before event) {
+    private static void onTooltip(TooltipRenderEvent event) {
         if (instance.isActive() && lastSlot.isValid()) {
             event.cancel();
         }
@@ -340,13 +345,13 @@ public final class SlotBinding {
             input.onChanged().subscribe(value -> data.edit(object -> this.getData(object).addProperty("name", value)));
             ButtonComponent loadButton = UIComponents.button(Component.literal("Load").withColor(0xffffff), button -> loadPreset(this.getData(data.value())));
             loadButton.horizontalSizing(Sizing.fixed(42)).verticalSizing(Sizing.fixed(18)).margins(Insets.of(1, 0, 0, 0));
-            loadButton.renderer(Settings.buttonRenderer);
+            loadButton.renderer(SettingsScreen.buttonRenderer);
             ButtonComponent deleteButton = UIComponents.button(Component.literal("Delete").withColor(0xffffff), button -> {
                 data.edit(object -> object.get("presets").getAsJsonArray().remove(this.index));
-                mc.setScreen(buildSettings());
+                mc.gui.setScreen(buildSettings());
             });
             deleteButton.positioning(Positioning.relative(100, 0)).verticalSizing(Sizing.fixed(18)).margins(Insets.of(1, 0, 0, 0));
-            deleteButton.renderer(Settings.buttonRendererWhite);
+            deleteButton.renderer(SettingsScreen.buttonRendererWhite);
             this.child(input);
             this.child(loadButton);
             this.child(deleteButton);

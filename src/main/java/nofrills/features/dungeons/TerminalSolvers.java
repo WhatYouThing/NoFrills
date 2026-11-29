@@ -1,9 +1,11 @@
 package nofrills.features.dungeons;
 
 import com.google.common.collect.Maps;
+import com.mojang.blaze3d.platform.InputConstants;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -15,13 +17,13 @@ import nofrills.misc.ConcurrentHashSet;
 import nofrills.misc.DungeonUtil;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 @EventListener
@@ -43,18 +45,21 @@ public class TerminalSolvers {
     public static final SettingColor colorsColorFirst = new SettingColor(RenderColor.fromArgb(0xff5ca0bf), "colorsColorFirst", instance);
     public static final SettingColor colorsColorSecond = new SettingColor(RenderColor.fromArgb(0xff45788f), "colorsColorSecond", instance);
     public static final SettingInt firstClickTicks = new SettingInt(10, "firstClickTicks", instance);
+    public static final SettingInt throttleTicks = new SettingInt(1, "throttleTicks", instance);
     public static final SettingBool soundOnClick = new SettingBool(false, "soundOnClick", instance);
-    public static final SettingString clickSound = new SettingString("minecraft:entity.blaze.hurt", "clickSound", instance);
-    public static final SettingDouble clickSoundVolume = new SettingDouble(2.0, "clickSoundVolume", instance);
-    public static final SettingDouble clickSoundPitch = new SettingDouble(2.0, "clickSoundPitch", instance);
+    public static final SettingSound clickSound = new SettingSound(
+            new SettingString("minecraft:entity.blaze.hurt", "clickSound", instance),
+            new SettingDouble(2.0, "clickSoundVolume", instance),
+            new SettingDouble(2.0, "clickSoundPitch", instance)
+    );
     public static final SettingColor backgroundColor = new SettingColor(RenderColor.fromFormat(ChatFormatting.DARK_GRAY), "backgroundColor", instance);
 
-    private static final List<Item> colorsOrder = List.of(
-            Items.GREEN_STAINED_GLASS_PANE,
-            Items.YELLOW_STAINED_GLASS_PANE,
-            Items.ORANGE_STAINED_GLASS_PANE,
-            Items.RED_STAINED_GLASS_PANE,
-            Items.BLUE_STAINED_GLASS_PANE
+    private static final Supplier<List<Item>> colorsOrder = () -> List.of(
+            Items.STAINED_GLASS_PANE.green(),
+            Items.STAINED_GLASS_PANE.yellow(),
+            Items.STAINED_GLASS_PANE.orange(),
+            Items.STAINED_GLASS_PANE.red(),
+            Items.STAINED_GLASS_PANE.blue()
     );
     private static TerminalSolution currentSolution = null;
     private static int tickCounter = 0;
@@ -101,6 +106,12 @@ public class TerminalSolvers {
         };
     }
 
+    private static boolean shouldCancelClick() {
+        return currentSolution == null
+                || currentSolution.openedAtTick + firstClickTicks.value() >= tickCounter
+                || currentSolution.clickedAtTick + throttleTicks.value() >= tickCounter;
+    }
+
     @EventHandler
     private static void onSlotUpdate(SlotUpdateEvent event) {
         if (instance.isActive() && !event.isInventory && event.slot != null && DungeonUtil.isOnFloor("7")) {
@@ -114,9 +125,9 @@ public class TerminalSolvers {
             switch (type) {
                 case Panes -> {
                     Item item = event.stack.getItem();
-                    if (item.equals(Items.RED_STAINED_GLASS_PANE)) {
+                    if (item.equals(Items.STAINED_GLASS_PANE.red())) {
                         currentSolution.setEnabled(event.slot);
-                    } else if (item.equals(Items.LIME_STAINED_GLASS_PANE)) {
+                    } else if (item.equals(Items.STAINED_GLASS_PANE.lime())) {
                         currentSolution.setDisabled(event.slot);
                     }
                 }
@@ -152,15 +163,15 @@ public class TerminalSolvers {
                 }
                 case InOrder -> {
                     Item item = event.stack.getItem();
-                    if (item.equals(Items.RED_STAINED_GLASS_PANE)) {
+                    if (item.equals(Items.STAINED_GLASS_PANE.red())) {
                         currentSolution.setEnabled(event.slot, event.stack.count());
-                    } else if (item.equals(Items.LIME_STAINED_GLASS_PANE)) {
+                    } else if (item.equals(Items.STAINED_GLASS_PANE.lime())) {
                         currentSolution.setDisabled(event.slot);
                     }
                 }
                 case Colors -> {
                     Item item = event.stack.getItem();
-                    int index = colorsOrder.indexOf(item);
+                    int index = colorsOrder.get().indexOf(item);
                     if (index != -1) {
                         currentSolution.setEnabled(event.slot, index);
                     }
@@ -173,10 +184,10 @@ public class TerminalSolvers {
 
     @EventHandler
     private static void onSlotClick(SlotClickEvent event) {
-        if (instance.isActive() && event.slot != null && !event.isInventory && DungeonUtil.isOnFloor("7")) {
+        if (instance.isActive() && event.slot != null && !event.isInventory && !event.actionType.equals(ContainerInput.QUICK_MOVE) && DungeonUtil.isOnFloor("7")) {
             TerminalType type = getTerminalType(event.title);
             if (isTypeEnabled(type) || type.equals(TerminalType.Melody)) {
-                if (currentSolution == null || (currentSolution.openedAtTick + firstClickTicks.value() >= tickCounter)) {
+                if (shouldCancelClick()) {
                     event.cancel();
                     return;
                 }
@@ -185,7 +196,7 @@ public class TerminalSolvers {
                         if (currentSolution.isClicked(event.slot.index) || currentSolution.isDisabled(event.slot.index)) {
                             event.cancel();
                         } else {
-                            currentSolution.setClicked(event.slot, event.button, event.handler.containerId);
+                            currentSolution.setClicked(event.slot, event.button);
                         }
                     }
                     case InOrder -> {
@@ -195,7 +206,7 @@ public class TerminalSolvers {
                         if (first.isEmpty() || first.get().getKey() != event.slotId) {
                             event.cancel();
                         } else {
-                            currentSolution.setClicked(event.slot, event.button, event.handler.containerId);
+                            currentSolution.setClicked(event.slot, event.button);
                         }
                     }
                     case Colors -> {
@@ -203,7 +214,7 @@ public class TerminalSolvers {
                         if (solution.stream().anyMatch(entry -> entry.getKey() == event.slotId && entry.getValue() == 0)) {
                             event.cancel();
                         } else {
-                            currentSolution.setClicked(event.slot, event.button, event.handler.containerId);
+                            currentSolution.setClicked(event.slot, event.button);
                         }
                     }
                 }
@@ -269,7 +280,7 @@ public class TerminalSolvers {
     }
 
     @EventHandler
-    private static void onBeforeTooltip(TooltipRenderEvent.Before event) {
+    private static void onTooltip(TooltipRenderEvent event) {
         if (instance.isActive() && !getTerminalType(event.title).equals(TerminalType.None)) {
             event.cancel();
         }
@@ -309,11 +320,12 @@ public class TerminalSolvers {
         public final ConcurrentHashMap<Integer, Item> contents = new ConcurrentHashMap<>();
         public final TerminalType type;
         public int openedAtTick;
-        public int containerId = -1;
+        public int clickedAtTick;
 
         public TerminalSolution(TerminalType type) {
             this.type = type;
             this.openedAtTick = tickCounter;
+            this.clickedAtTick = 0;
         }
 
         public void setEnabled(Slot slot, int count) {
@@ -328,28 +340,26 @@ public class TerminalSolvers {
             this.solutionMap.put(slot.index, -1);
         }
 
-        public void setClicked(Slot slot, int button, int containerId) {
-            if (this.containerId != containerId) {
-                if (this.type.equals(TerminalType.Colors)) {
-                    int index = this.solutionMap.getOrDefault(slot.index, -1);
-                    if (index != -1) {
-                        int modifier = button == GLFW.GLFW_MOUSE_BUTTON_RIGHT ? -1 : 1;
-                        int newIndex = index - modifier;
-                        if (newIndex < 0) {
-                            this.solutionMap.put(slot.index, 4);
-                        } else if (newIndex > 4) {
-                            this.solutionMap.put(slot.index, 0);
-                        } else {
-                            this.solutionMap.put(slot.index, newIndex);
-                        }
+        public void setClicked(Slot slot, int button) {
+            if (this.type.equals(TerminalType.Colors)) {
+                int index = this.solutionMap.getOrDefault(slot.index, -1);
+                if (index != -1) {
+                    int modifier = button == InputConstants.MOUSE_BUTTON_RIGHT ? -1 : 1;
+                    int newIndex = index - modifier;
+                    if (newIndex < 0) {
+                        this.solutionMap.put(slot.index, 4);
+                    } else if (newIndex > 4) {
+                        this.solutionMap.put(slot.index, 0);
+                    } else {
+                        this.solutionMap.put(slot.index, newIndex);
                     }
-                } else {
-                    this.clickedSet.add(slot.index);
                 }
-                this.containerId = containerId;
-                if (soundOnClick.value()) {
-                    Utils.playSound(clickSound.value(), clickSoundVolume.valueFloat(), clickSoundPitch.valueFloat());
-                }
+            } else {
+                this.clickedSet.add(slot.index);
+            }
+            this.clickedAtTick = tickCounter;
+            if (soundOnClick.value()) {
+                Utils.playSound(clickSound.sound().value(), clickSound.volume().valueFloat(), clickSound.pitch().valueFloat());
             }
         }
 
@@ -367,7 +377,6 @@ public class TerminalSolvers {
                 this.clickedSet.clear();
                 this.contents.clear();
                 this.openedAtTick = tickCounter;
-                this.containerId = -1;
             }
             this.contents.put(slotId, stack.getItem());
         }

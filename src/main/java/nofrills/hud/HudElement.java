@@ -1,24 +1,23 @@
 package nofrills.hud;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
-import io.wispforest.owo.ui.base.BaseParentUIComponent;
 import io.wispforest.owo.ui.container.DraggableContainer;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
-import io.wispforest.owo.ui.container.WrappingParentUIComponent;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
-import nofrills.config.Feature;
-import nofrills.config.SettingBool;
-import nofrills.config.SettingColor;
-import nofrills.config.SettingDouble;
-import nofrills.hud.clickgui.Settings;
+import nofrills.config.*;
+import nofrills.hud.clickgui.SettingsScreen;
+import nofrills.hud.clickgui.settings.ColorPicker;
+import nofrills.hud.clickgui.settings.SliderDouble;
+import nofrills.hud.clickgui.settings.SliderInt;
+import nofrills.hud.clickgui.settings.Toggle;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,13 +35,13 @@ public abstract class HudElement extends DraggableContainer<FlowLayout> {
     public final SettingDouble scale;
     public final SettingBool useBackground;
     public final SettingColor background;
+    public final SettingInt gridPrecision;
     public final Identifier identifier;
     public final Surface disabledSurface = Surface.flat(0x55ff0000);
     public MutableComponent elementDesc = Component.empty();
     public FlowLayout layout;
-    public HudSettings options;
+    public SettingsScreen options;
     public boolean toggling = false;
-    public Category category = Category.Misc;
 
     protected HudElement(FlowLayout layout, Feature instance, String label) {
         super(Sizing.content(), Sizing.content(), layout);
@@ -56,7 +55,8 @@ public abstract class HudElement extends DraggableContainer<FlowLayout> {
         this.scale = new SettingDouble(1.0, "scale", instance);
         this.useBackground = new SettingBool(false, "useBackground", instance);
         this.background = new SettingColor(RenderColor.fromArgb(0x40000000), "background", instance);
-        this.identifier = Identifier.fromNamespaceAndPath("nofrills", Utils.toLower(label.replaceAll(" ", "_")));
+        this.gridPrecision = new SettingInt(5, "gridPrecision", instance);
+        this.identifier = Identifier.fromNamespaceAndPath("nofrills", Utils.toLower(label.replace(" ", "_")));
         this.positioning(Positioning.absolute(0, 0));
         this.layout = layout;
         this.layout.sizing(Sizing.content(), Sizing.content());
@@ -66,28 +66,8 @@ public abstract class HudElement extends DraggableContainer<FlowLayout> {
         this.child(this.layout);
     }
 
-    public HudElement(Feature instance, String label) {
+    protected HudElement(Feature instance, String label) {
         this(UIContainers.horizontalFlow(Sizing.content(), Sizing.content()), instance, label);
-    }
-
-    @Override
-    public final BaseParentUIComponent positioning(Positioning positioning) {
-        return super.positioning(positioning);
-    }
-
-    @Override
-    public final DraggableContainer<FlowLayout> foreheadSize(int size) {
-        return super.foreheadSize(size);
-    }
-
-    @Override
-    public final ParentUIComponent allowOverflow(boolean allow) {
-        return super.allowOverflow(allow);
-    }
-
-    @Override
-    public final WrappingParentUIComponent<FlowLayout> child(FlowLayout layout) {
-        return super.child(layout);
     }
 
     @Override
@@ -114,12 +94,12 @@ public abstract class HudElement extends DraggableContainer<FlowLayout> {
     @Override
     public boolean onMouseDown(MouseButtonEvent click, boolean doubled) {
         if (this.isAdded()) {
-            if (click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            if (click.button() == InputConstants.MOUSE_BUTTON_LEFT) {
                 this.toggling = true;
                 return true;
             }
-            if (click.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
-                mc.setScreen(this.options);
+            if (click.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+                this.options.open();
                 return true;
             }
         }
@@ -129,10 +109,20 @@ public abstract class HudElement extends DraggableContainer<FlowLayout> {
     @Override
     public boolean onMouseDrag(MouseButtonEvent click, double deltaX, double deltaY) {
         if (this.isAdded()) {
-            boolean result = super.onMouseDrag(click, deltaX, deltaY);
-            Window window = mc.getWindow();
-            this.savePosition(this.xOffset / window.getGuiScaledWidth(), this.yOffset / window.getGuiScaledHeight());
-            return result;
+            if (click.hasShiftDown()) {
+                Window window = mc.getWindow();
+                double newX = Math.clamp(mc.mouseHandler.getScaledXPos(window) - this.width() * 0.5, 0, window.getGuiScaledWidth() - this.width());
+                double newY = Math.clamp(mc.mouseHandler.getScaledYPos(window) - this.height() * 0.5, 0, window.getGuiScaledHeight() - this.height());
+                int precision = this.gridPrecision.value();
+                this.xOffset = Math.min(newX - (newX % precision), newX);
+                this.yOffset = Math.min(newY - (newY % precision), newY);
+                this.savePosition(this.xOffset, this.yOffset);
+                return true;
+            } else {
+                boolean result = super.onMouseDrag(click, deltaX, deltaY);
+                this.savePosition(this.xOffset, this.yOffset);
+                return result;
+            }
         }
         return false;
     }
@@ -172,7 +162,7 @@ public abstract class HudElement extends DraggableContainer<FlowLayout> {
 
     public Surface getBackground() {
         if (this.useBackground.value()) {
-            return Surface.flat(this.background.value().argb);
+            return Surface.flat(this.background.value().argb());
         }
         return Surface.BLANK;
     }
@@ -193,18 +183,19 @@ public abstract class HudElement extends DraggableContainer<FlowLayout> {
         return active;
     }
 
-    public HudSettings getBaseSettings() {
+    public SettingsScreen getBaseSettings() {
         return this.getBaseSettings(new ArrayList<>());
     }
 
-    public HudSettings getBaseSettings(List<FlowLayout> extra) {
+    public SettingsScreen getBaseSettings(List<FlowLayout> extra) {
         List<FlowLayout> list = new ArrayList<>(extra);
-        list.add(new Settings.Toggle("Hide In Tablist", this.hideTablist, "Automatically hide this element while the tablist is visible."));
-        list.add(new Settings.Toggle("Hide In F3", this.hideF3, "Automatically hide this element while the F3 screen is visible."));
-        list.add(new Settings.SliderDouble("Scale", 0.25, 5.0, 0.01, this.scale, "The scale multiplier of this element."));
-        list.add(new Settings.Toggle("Use Background", this.useBackground, "Draw a background for this element."));
-        list.add(new Settings.ColorPicker("Background", this.background, "The color of the background."));
-        HudSettings settings = new HudSettings(list);
+        list.add(new Toggle("Hide In Tablist", this.hideTablist, "Automatically hide this element while the tablist is visible."));
+        list.add(new Toggle("Hide In F3", this.hideF3, "Automatically hide this element while the F3 screen is visible."));
+        list.add(new SliderDouble("Scale", 0.25, 5.0, 0.01, this.scale, "The scale multiplier of this element."));
+        list.add(new Toggle("Use Background", this.useBackground, "Draw a background for this element."));
+        list.add(new ColorPicker("Background", this.background, "The color of the background."));
+        list.add(new SliderInt("Grid Precision", 1, 20, 1, this.gridPrecision, "The precision of the grid snapping calculation while dragging this element around."));
+        SettingsScreen settings = new SettingsScreen(list);
         settings.setTitle(this.elementLabel);
         return settings;
     }
@@ -213,30 +204,27 @@ public abstract class HudElement extends DraggableContainer<FlowLayout> {
         this.elementDesc = Component.literal(description);
     }
 
-    public Category getCategory() {
-        return this.category;
-    }
-
-    public void setCategory(Category category) {
-        this.category = category;
-    }
-
     public boolean isEditingHud() {
         return HudManager.isEditingHud();
     }
 
     public void updatePosition() {
         Window window = mc.getWindow();
-        int width = window.getGuiScaledWidth(), height = window.getGuiScaledHeight();
-        this.xOffset = Math.clamp(this.xPos.value() * width, 0, Math.clamp(width - this.width(), 0, width));
-        this.yOffset = Math.clamp(this.yPos.value() * height, 0, Math.clamp(height - this.height(), 0, height));
+        this.updatePosition(this.xPos.value() * window.getGuiScaledWidth(), this.yPos.value() * window.getGuiScaledHeight());
+    }
+
+    public void updatePosition(double x, double y) {
+        Window window = mc.getWindow();
+        this.xOffset = Math.clamp(x, 0, Math.clamp(window.getGuiScaledWidth() - this.width(), 0, window.getGuiScaledWidth()));
+        this.yOffset = Math.clamp(y, 0, Math.clamp(window.getGuiScaledHeight() - this.height(), 0, window.getGuiScaledHeight()));
         this.updateX(0);
         this.updateY(0);
     }
 
     public void savePosition(double x, double y) {
-        this.xPos.set(x);
-        this.yPos.set(y);
+        Window window = mc.getWindow();
+        this.xPos.set(x / window.getGuiScaledWidth());
+        this.yPos.set(y / window.getGuiScaledHeight());
     }
 
     public void toggle() {
@@ -245,15 +233,5 @@ public abstract class HudElement extends DraggableContainer<FlowLayout> {
 
     public Identifier getIdentifier() {
         return this.identifier;
-    }
-
-    public enum Category {
-        Info,
-        Dungeons,
-        Kuudra,
-        Slayer,
-        Fishing,
-        Mining,
-        Misc
     }
 }

@@ -1,84 +1,49 @@
 package nofrills.features.tweaks;
 
-import com.google.common.collect.Sets;
+import com.google.gson.JsonElement;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import nofrills.config.Feature;
-import nofrills.config.SettingBool;
+import nofrills.config.*;
 import nofrills.misc.Utils;
-import org.lwjgl.glfw.GLFW;
 
-import java.util.HashSet;
-
+import static nofrills.Main.LOGGER;
 import static nofrills.Main.mc;
 
 public class MiddleClickOverride {
-    public static final Feature instance = new Feature("middleClickOverride");
+    public static final Feature instance = new Feature("middleClickOverride", APIFlags.UseMiddleClickListsAPI);
 
     public static final SettingBool debug = new SettingBool(false, "debug", instance);
 
-    private static final HashSet<String> matchBlacklist = Sets.newHashSet(
-            "Attribute Fusion",
-            "Beacon",
-            "Chest",
-            "Large Chest",
-            "Anvil",
-            "Storage",
-            "Drill Anvil",
-            "Runic Pedestal",
-            "Rune Removal",
-            "Reforge Anvil",
-            "Reforge Item",
-            "Offer Pets",
-            "Exp Sharing",
-            "Convert to Dungeon Item",
-            "Upgrade Item",
-            "Salvage Items",
-            Utils.format("A{}iphone", Utils.Symbols.bingo),
-            "Fishing Rod Parts",
-            "Stats Tuning",
-            "Pet Sitter",
-            "Transfer to Profile",
-            "Attribute Transfer",
-            "Composter",
-            "Midas Anvil"
-    );
-    private static final HashSet<String> matchWhitelist = Sets.newHashSet(
-            "Stats & Equipment",
-            "Accessory Bag Thaumaturgy",
-            "Community Shop"
-    );
-    private static final HashSet<String> containBlacklist = Sets.newHashSet(
-            "Wardrobe",
-            "Minion",
-            "Abiphone",
-            "The Hex",
-            "Enchant Item",
-            "Auction",
-            "Cosmetic",
-            "Trap",
-            "Gemstone",
-            "Heart of the",
-            "Widgets",
-            "Hunting Box"
-    );
-    private static final HashSet<String> containWhitelist = Sets.newHashSet(
-            "Pets",
-            "Bits Shop"
-    );
+    private static final DataFile lists = Config.getDataFile("MiddleClickOverrideCache.json");
 
     private static boolean isLeftClick(int button, ContainerInput actionType) {
-        return button == GLFW.GLFW_MOUSE_BUTTON_LEFT && actionType.equals(ContainerInput.PICKUP);
+        return button == InputConstants.MOUSE_BUTTON_LEFT && actionType.equals(ContainerInput.PICKUP);
+    }
+
+    private static boolean isOnList(String title, String list) {
+        if (lists.get().has(list)) {
+            for (JsonElement element : lists.get().get(list).getAsJsonArray()) {
+                try {
+                    if (Utils.pattern(element.getAsString()).matcher(title).matches()) {
+                        return true;
+                    }
+                } catch (Exception e) {
+                    LOGGER.warn("Failed to compile Middle Click Override pattern: {}, {}", element.getAsString(), list, e);
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean isBlacklisted(String title) {
-        return matchBlacklist.contains(title) || containBlacklist.stream().anyMatch(title::contains);
+        return isOnList(title, "blacklist");
     }
 
     private static boolean isWhitelisted(String title) {
-        return matchWhitelist.contains(title) || containWhitelist.stream().anyMatch(title::contains);
+        return isOnList(title, "whitelist");
     }
 
     private static boolean isTransaction(ItemStack stack) {
@@ -89,15 +54,12 @@ public class MiddleClickOverride {
         return screen.getMenu().slots.stream()
                 .map(Slot::getItem)
                 .filter(stack -> !stack.isEmpty())
-                .anyMatch(stack -> {
-                    String name = stack.getHoverName().getString();
-                    return name.equals("Rename Loadout");
-                });
+                .anyMatch(stack -> stack.getHoverName().getString().equals("Rename Loadout"));
     }
 
     public static boolean shouldOverride(Slot slot, int button, ContainerInput actionType) {
-        if (instance.isActive() && mc.screen instanceof ContainerScreen container && slot != null && isLeftClick(button, actionType)) {
-            String title = container.getTitle().getString();
+        if (instance.isActive() && mc.gui.screen() instanceof ContainerScreen container && slot != null && isLeftClick(button, actionType)) {
+            String title = Utils.toPlain(container.getTitle());
             ItemStack stack = slot.getItem();
             if (stack.isEmpty() || isBlacklisted(title) || !Utils.isInSkyblock() || isInLoadoutEdit(container)) {
                 return false;
@@ -110,5 +72,9 @@ public class MiddleClickOverride {
             }
         }
         return false;
+    }
+
+    public static DataFile getLists() {
+        return lists;
     }
 }

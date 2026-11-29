@@ -7,6 +7,7 @@ import meteordevelopment.orbit.EventHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.phys.Vec3;
 import nofrills.config.*;
 import nofrills.events.*;
@@ -70,16 +71,16 @@ public class HoneycombTimer {
     private static void onTick(WorldTickEvent event) {
         if (instance.isActive() && mc.player != null && Utils.isInSkyblock() && data.get().has("waypoints")) {
             List<JsonElement> waypoints = data.get().get("waypoints").getAsJsonArray().asList();
-            Vec3 playerPos = mc.player.position();
             waypoints.removeIf(e -> {
                 JsonObject waypoint = e.getAsJsonObject();
-                return waypoint.get("done").getAsBoolean() && getHoneycombPos(waypoint).getCenter().distanceTo(playerPos) <= 8.0;
+                return waypoint.get("done").getAsBoolean() && Vec3.atCenterOf(getHoneycombPos(waypoint)).distanceTo(mc.player.position()) <= 10.0;
             });
             Set<String> areas = waypoints.stream().map(e -> e.getAsJsonObject().get("area").getAsString()).collect(Collectors.toSet());
             List<Honeycomb> list = new ArrayList<>();
             long now = Instant.now().toEpochMilli();
             for (String area : areas) {
-                List<JsonElement> areaWaypoints = waypoints.stream().filter(e -> e.getAsJsonObject().get("area").getAsString().equals(area)).toList();
+                List<JsonElement> areaWaypoints = waypoints.stream()
+                        .filter(e -> e.getAsJsonObject().get("area").getAsString().equals(area)).toList();
                 for (int i = 0; i < areaWaypoints.size(); i++) {
                     JsonObject waypoint = areaWaypoints.get(i).getAsJsonObject();
                     long timestamp = waypoint.get("timestamp").getAsLong();
@@ -100,18 +101,15 @@ public class HoneycombTimer {
     @EventHandler
     private static void onRender(WorldRenderEvent event) {
         if (instance.isActive() && !activeHoneycombs.isEmpty()) {
+            List<Honeycomb> honeycombs = activeHoneycombs;
             long timestamp = Instant.now().toEpochMilli();
-            for (Honeycomb honeycomb : activeHoneycombs) {
+            for (Honeycomb honeycomb : honeycombs) {
                 long timeLeft = honeycomb.timestamp() - timestamp;
-                String timeColor = Utils.getPercentageColor(timeLeft / 3600000.0);
-                event.drawBeam(honeycomb.pos().getCenter().add(0.0, 0.5, 0.0), 256, true, color.value());
-                event.drawDistanceScaledText(
-                        honeycomb.pos().getCenter(),
-                        Component.literal(timeColor + (timeLeft <= 0 ? "Ready" : Utils.millisecondsToTime(timeLeft))),
-                        scale.valueFloat() * 0.1f,
-                        true,
-                        RenderColor.WHITE
-                );
+                String time = timeLeft <= 0 ? "Ready" : Utils.millisecondsToTime(timeLeft);
+                MutableComponent text = Component.literal("#" + (honeycombs.indexOf(honeycomb) + 1) + ": " + time)
+                        .withColor(Utils.getPercentageColor(timeLeft / 3600000.0).hex());
+                event.drawBeam(Vec3.atCenterOf(honeycomb.pos()).add(0.0, 0.5, 0.0), 256, true, color.value());
+                event.drawDistanceScaledText(Vec3.atCenterOf(honeycomb.pos()), text, scale.valueFloat() * 0.1f, true, RenderColor.WHITE);
             }
         }
     }

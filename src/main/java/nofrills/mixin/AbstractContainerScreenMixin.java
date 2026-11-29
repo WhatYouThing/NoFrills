@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -16,7 +17,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import nofrills.events.ScreenRenderEvent;
 import nofrills.events.SlotClickEvent;
-import nofrills.events.TooltipRenderEvent;
 import nofrills.features.dungeons.LeapOverlay;
 import nofrills.features.dungeons.TerminalSolvers;
 import nofrills.features.general.ItemProtection;
@@ -24,9 +24,7 @@ import nofrills.features.general.NoRender;
 import nofrills.features.tweaks.MiddleClickFix;
 import nofrills.features.tweaks.MiddleClickOverride;
 import nofrills.misc.SlotOptions;
-import nofrills.misc.Utils;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -34,8 +32,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-
-import java.util.List;
 
 import static nofrills.Main.eventBus;
 
@@ -58,7 +54,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     @WrapOperation(method = "mouseClicked", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V", ordinal = 1))
     private void onClickSlotRedirect(AbstractContainerScreen<?> instance, Slot slot, int slotId, int button, ContainerInput actionType, Operation<Void> original) {
         if (MiddleClickOverride.shouldOverride(slot, button, actionType)) {
-            instance.slotClicked(slot, slotId, GLFW.GLFW_MOUSE_BUTTON_3, ContainerInput.CLONE);
+            instance.slotClicked(slot, slotId, InputConstants.MOUSE_BUTTON_MIDDLE, ContainerInput.CLONE);
             this.doubleclick = false;
         } else {
             original.call(instance, slot, slotId, button, actionType);
@@ -101,32 +97,21 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     }
 
     @Inject(method = "extractSlotHighlightFront", at = @At("HEAD"), cancellable = true)
-    private void onDrawHighlightFront(GuiGraphicsExtractor context, CallbackInfo ci) {
+    private void onDrawHighlightFront(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (NoRender.shouldHideTooltip(hoveredSlot, this.title.getString()) || SlotOptions.isDisabled(hoveredSlot)) {
             ci.cancel();
         }
     }
 
     @Inject(method = "extractTooltip", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;setTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Ljava/util/List;Ljava/util/Optional;IILnet/minecraft/resources/Identifier;)V"), cancellable = true)
-    private void onDrawTooltip(GuiGraphicsExtractor context, int x, int y, CallbackInfo ci, @Local ItemStack itemStack) {
-        if (eventBus.post(new TooltipRenderEvent.Before(itemStack, this.getTitle().getString())).isCancelled()) {
-            ci.cancel();
-        }
+    private void onDrawTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
         if (NoRender.shouldHideTooltip(hoveredSlot, this.title.getString()) || SlotOptions.isDisabled(hoveredSlot)) {
             ci.cancel();
         }
     }
 
-    @ModifyExpressionValue(method = "extractTooltip", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;getTooltipFromContainerItem(Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;"))
-    private List<Component> onGetTooltipFromItem(List<Component> original, @Local ItemStack itemStack) {
-        if (!itemStack.isEmpty()) {
-            eventBus.post(new TooltipRenderEvent(original, itemStack, Utils.getCustomData(itemStack), this.getTitle().getString()));
-        }
-        return original;
-    }
-
     @ModifyExpressionValue(method = "extractSlot", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/Slot;getItem()Lnet/minecraft/world/item/ItemStack;"))
-    private ItemStack onDrawStack(ItemStack original, GuiGraphicsExtractor context, Slot slot) {
+    private ItemStack onDrawStack(ItemStack original, GuiGraphicsExtractor graphics, Slot slot) {
         if (SlotOptions.isSpoofed(slot)) {
             return SlotOptions.getSpoofed(slot);
         }
@@ -173,7 +158,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     @Inject(method = "extractSlot", at = @At("HEAD"))
     private void onRenderSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
         if (SlotOptions.hasBackground(slot)) {
-            graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, SlotOptions.getBackground(slot).argb);
+            graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, SlotOptions.getBackground(slot).argb());
         }
     }
 
@@ -189,10 +174,10 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void onMouseClicked(MouseButtonEvent click, boolean doubled, CallbackInfoReturnable<Boolean> cir) {
-        if (LeapOverlay.isLeapMenu(this.title.getString()) && click.button() == GLFW.GLFW_MOUSE_BUTTON_1) {
+    private void onMouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+        if (LeapOverlay.isLeapMenu(this.title.getString()) && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             for (LeapOverlay.LeapButton leapButton : LeapOverlay.getLeapButtons()) {
-                if (leapButton.isHovered(click.x(), click.y())) {
+                if (leapButton.isHovered(event.x(), event.y())) {
                     leapButton.click(this.menu);
                     cir.setReturnValue(true);
                 }

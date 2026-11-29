@@ -4,18 +4,17 @@ import io.wispforest.owo.ui.core.OwoUIGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import nofrills.config.Feature;
+import nofrills.hud.ListeningHudElement;
 import nofrills.hud.SimpleTextElement;
-import nofrills.hud.TickableHudElement;
 import nofrills.misc.SlayerUtil;
 
-public final class SlayerTimer extends SimpleTextElement implements TickableHudElement {
+public final class SlayerTimer extends SimpleTextElement implements ListeningHudElement {
     private boolean visible = false;
 
     public SlayerTimer() {
         super(Component.literal("Slayer Timer"), new Feature("slayerTimerElement"), "Slayer Timer");
         this.options = this.getBaseSettings();
         this.setDesc("Displays the timer hologram of your slayer boss.");
-        this.setCategory(Category.Slayer);
     }
 
     @Override

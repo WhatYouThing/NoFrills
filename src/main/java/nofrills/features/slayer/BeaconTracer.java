@@ -28,7 +28,7 @@ public class BeaconTracer {
     private static BlockPos beaconPos = null;
 
     private static boolean isActive() {
-        return instance.isActive() && Utils.isInArea("The End") && SlayerUtil.isFightingBoss(SlayerUtil.voidgloom);
+        return instance.isActive() && Utils.isInArea("The End") && SlayerUtil.isFightingBoss(SlayerUtil.VOIDGLOOM);
     }
 
     @EventHandler
@@ -62,7 +62,7 @@ public class BeaconTracer {
                 return;
             }
             event.drawOutline(AABB.encapsulatingFullBlocks(beaconPos, beaconPos), false, color.value());
-            event.drawTracer(beaconPos.getCenter(), color.value());
+            event.drawTracer(Vec3.atCenterOf(beaconPos), color.value());
         }
     }
 

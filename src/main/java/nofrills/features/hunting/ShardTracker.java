@@ -22,9 +22,12 @@ import nofrills.events.ChatMsgEvent;
 import nofrills.events.EventListener;
 import nofrills.events.SlotUpdateEvent;
 import nofrills.features.general.PriceTooltips;
-import nofrills.hud.clickgui.Settings;
+import nofrills.hud.clickgui.SettingsScreen;
 import nofrills.hud.clickgui.components.EnumButton;
 import nofrills.hud.clickgui.components.FlatTextbox;
+import nofrills.hud.clickgui.settings.BigButton;
+import nofrills.hud.clickgui.settings.Description;
+import nofrills.hud.clickgui.settings.Toggle;
 import nofrills.misc.Rendering;
 import nofrills.misc.ShardData;
 import nofrills.misc.Utils;
@@ -55,14 +58,14 @@ public final class ShardTracker {
     private static final Pattern boughtPattern = Pattern.compile("You bought (?<name>.*)!");
     private static final List<Pattern> shardCaughtPatterns = List.of(
             Pattern.compile("You caught (?<quantity>a|an|x[0-9]*) (?<name>.*) (?:Shard|Shards)!"),
-            Pattern.compile("CHARM You charmed (?:a|an) (?<name>.*) and captured (?<quantity>a|[0-9]*) (?:Shard|Shards) from it."),
+            Pattern.compile("CHARM! You charmed .* and received (?<quantity>[0-9]*) (?<name>.*) (?:Shard|Shards)!"),
             Pattern.compile("LOOT SHARE You received (?<quantity>a|an|[0-9]*) (?<name>.*) (?:Shard|Shards) for assisting .*!"),
-            Pattern.compile("CAPTURE! You caught (?:a|an) .* and gained (?<quantity>a|an|x[0-9]*) (?<name>.*) (?:Shard|Shards)!"),
+            Pattern.compile("CAPTURE! You caught (?:a|an) .* and gained (?<quantity>a|an|[0-9]*x) (?<name>.*) (?:Shard|Shards)!"),
             Pattern.compile("CAPTURE! You caught (?:a|an) SPARKLING .* and received .* and (?<quantity>a|an|[0-9]*x) (?<name>.*) Shard!"),
             Pattern.compile("LOOT SHARE! You received (?<quantity>a|an|[0-9]*x) (?<name>.*) Shard from .* catching .*!"),
             Pattern.compile("LOOT SHARE! You received .* and (?<quantity>a|an|[0-9]*x) (?<name>.*) Shard from .* catching (?:a|an) SPARKLING .*!"),
             Pattern.compile("FLOOR DROP! You found (?<name>.*) Shard on the ground!"),
-            Pattern.compile("You have been given a (?<name>.*)!"),
+            Pattern.compile("You received (?<quantity>a|an|[0-9]*|x[0-9]*|[0-9]*x) (?<name>.*) (?:Shard|Shards)!"),
             Pattern.compile("FUSION! You obtained (?:a |an |)(?<name>.*) Shard(?<quantity> x[0-9]*|)!(?:| NEW!)"),
             Pattern.compile(Utils.Symbols.treasureCatch + " .* CATCH! You caught (?:a |an |)(?<name>.*) Shard(?<quantity> x[0-9]*|)!"),
             Pattern.compile(" *(?<name>.*) Shard \\(.*%\\)"),
@@ -72,26 +75,26 @@ public final class ShardTracker {
 
     public static List<FlowLayout> getSettingsList() {
         List<FlowLayout> list = new ArrayList<>();
-        list.add(new Settings.Description("Usage", "Run the \"/nf shardTracker\" command to see more information."));
-        list.add(new Settings.Toggle("Apply From Box", boxApply, "Automatically applies obtained amounts to shards when you open your Hunting Box."));
-        list.add(new Settings.Toggle("Done Message", doneMsg, "Shows a message in chat once you reach the needed amount for any shard."));
-        list.add(new Settings.Toggle("Filter Fuse", filterFuse, "Hides every Fuse/Cycle shard while outside of the Fusion Machine."));
-        list.add(new Settings.Toggle("Filter Direct", filterDirect, "Hides every Direct/Bazaar shard while inside of the Fusion Machine."));
-        Settings.BigButton clearButton = new Settings.BigButton("Clear Shard List", btn -> {
+        list.add(new Description("Usage", "Run the \"/nf shardTracker\" command to see more information."));
+        list.add(new Toggle("Apply From Box", boxApply, "Automatically applies obtained amounts to shards when you open your Hunting Box."));
+        list.add(new Toggle("Done Message", doneMsg, "Shows a message in chat once you reach the needed amount for any shard."));
+        list.add(new Toggle("Filter Fuse", filterFuse, "Hides every Fuse/Cycle shard while outside of the Fusion Machine."));
+        list.add(new Toggle("Filter Direct", filterDirect, "Hides every Direct/Bazaar shard while inside of the Fusion Machine."));
+        BigButton clearButton = new BigButton("Clear Shard List", btn -> {
             data.edit(object -> object.add("shards", new JsonArray()));
-            mc.setScreen(buildSettings());
+            mc.gui.setScreen(buildSettings());
         });
         clearButton.button.verticalSizing(Sizing.fixed(18));
         clearButton.button.tooltip(Component.literal("Clears the list of your tracked shards."));
         list.add(clearButton);
-        Settings.BigButton importButton = new Settings.BigButton("Import Shard Tree", btn -> {
+        BigButton importButton = new BigButton("Import Shard Tree", btn -> {
             importTreeData();
-            mc.setScreen(buildSettings());
+            mc.gui.setScreen(buildSettings());
         });
         importButton.button.verticalSizing(Sizing.fixed(18));
         importButton.button.tooltip(Component.literal("Pastes the list of shards that you need to get."));
         list.add(importButton);
-        Settings.BigButton button = new Settings.BigButton("Add New Shard", btn -> {
+        BigButton button = new BigButton("Add New Shard", btn -> {
             data.edit(object -> {
                 if (!object.has("shards")) {
                     object.add("shards", new JsonArray());
@@ -103,7 +106,7 @@ public final class ShardTracker {
                 obj.addProperty("source", "Direct");
                 object.get("shards").getAsJsonArray().add(obj);
             });
-            mc.setScreen(buildSettings());
+            mc.gui.setScreen(buildSettings());
         });
         button.button.verticalSizing(Sizing.fixed(18));
         list.add(button);
@@ -116,8 +119,8 @@ public final class ShardTracker {
         return list;
     }
 
-    public static Settings buildSettings() {
-        Settings settings = new Settings(getSettingsList());
+    public static SettingsScreen buildSettings() {
+        SettingsScreen settings = new SettingsScreen(getSettingsList());
         settings.setTitle(Component.literal("Shard Tracker"));
         return settings;
     }
@@ -214,7 +217,7 @@ public final class ShardTracker {
     }
 
     private static boolean isInFusion() {
-        if (mc.screen instanceof ContainerScreen container) {
+        if (mc.gui.screen() instanceof ContainerScreen container) {
             String title = container.getTitle().getString();
             return title.equals("Fusion Box") || title.equals("Confirm Fusion");
         }
@@ -229,8 +232,9 @@ public final class ShardTracker {
                 if (!matcher.matches()) continue;
                 String name = matcher.group("name");
                 if (name == null) continue;
-                if (pattern == sentToBoxPattern && ShardData.getShardSkill(name).equals("Fishing")) return;
-                if (pattern == boughtPattern && ShardData.getShardSkill(name).isEmpty()) return;
+                String skill = ShardData.getFromCache(name).map(ShardData.CachedShard::skill).orElse("");
+                if (pattern == sentToBoxPattern && skill.equals("Fishing")) return;
+                if (pattern == boughtPattern && skill.isEmpty()) return;
                 int quantity = matcher.namedGroups().containsKey("quantity")
                         ? Utils.parseInt(matcher.group("quantity").replace("x", "")).orElse(1)
                         : 1;
@@ -324,7 +328,7 @@ public final class ShardTracker {
             this.inputSource.tooltip(Component.literal("The source that this shard is obtained from. Click to rotate."));
             this.delete = UIComponents.button(Component.literal("Delete").withColor(0xffffff), button -> {
                 data.edit(object -> object.get("shards").getAsJsonArray().remove(this.index));
-                mc.setScreen(buildSettings());
+                mc.gui.setScreen(buildSettings());
             });
             this.delete.positioning(Positioning.relative(100, 0)).verticalSizing(Sizing.fixed(18)).margins(Insets.of(1, 0, 0, 0));
             this.delete.renderer((context, btn, delta) -> {

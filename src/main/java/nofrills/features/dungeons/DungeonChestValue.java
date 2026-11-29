@@ -5,6 +5,7 @@ import meteordevelopment.orbit.EventHandler;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import nofrills.config.APIFlags;
 import nofrills.config.Feature;
 import nofrills.config.SettingColor;
 import nofrills.events.EventListener;
@@ -23,7 +24,7 @@ import static nofrills.misc.NoFrillsAPI.*;
 
 @EventListener
 public class DungeonChestValue {
-    public static final Feature instance = new Feature("dungeonChestValue", Feature.Flags.UsePricingAPI);
+    public static final Feature instance = new Feature("dungeonChestValue", APIFlags.UsePricingAPI);
 
     public static final SettingColor background = new SettingColor(RenderColor.fromHex(0x202020, 0.8f), "background", instance);
 
@@ -67,7 +68,7 @@ public class DungeonChestValue {
         String[] parts = name.split(" ");
         String last = parts[parts.length - 1];
         if (last.startsWith("x")) {
-            return Utils.parseInt(last.replaceAll("x", "").replaceAll(",", "")).orElse(stack.getCount());
+            return Utils.parseInt(last.replace("x", "").replace(",", "")).orElse(stack.getCount());
         }
         return stack.getCount();
     }
@@ -85,7 +86,7 @@ public class DungeonChestValue {
     @EventHandler
     private static void onSlot(SlotUpdateEvent event) {
         if (instance.isActive() && isChest(event.title) && Utils.isInLootArea()) {
-            if (event.isInventory || event.stack.getItem().equals(Items.BLACK_STAINED_GLASS_PANE)) {
+            if (event.isInventory || event.stack.getItem().equals(Items.STAINED_GLASS_PANE.black())) {
                 return;
             }
             String name = Utils.toPlain(event.stack.getHoverName());
@@ -94,7 +95,7 @@ public class DungeonChestValue {
                 if (name.equals("Open Reward Chest")) {
                     Optional<String> cost = Utils.getLoreLines(event.stack).stream().filter(line -> line.endsWith(" Coins")).findFirst();
                     if (cost.isPresent()) {
-                        String value = cost.get().replace(" Coins", "").replaceAll(",", "");
+                        String value = cost.get().replace(" Coins", "").replace(",", "");
                         currentValue -= Utils.parseInt(value).orElse(0);
                     }
                 }
@@ -112,8 +113,8 @@ public class DungeonChestValue {
             int width = mc.font.width(value);
             int baseX = targetSlot.x + 8;
             int baseY = targetSlot.y + 8;
-            event.context.fill((int) Math.floor(baseX - 2 - width * 0.5), baseY - 6, (int) Math.ceil(baseX + 2 + width * 0.5), baseY + 6, background.value().argb);
-            event.context.centeredText(mc.font, value, baseX, baseY - 4, currentValue > 0 ? RenderColor.GREEN.argb : RenderColor.RED.argb);
+            event.context.fill((int) Math.floor(baseX - 2 - width * 0.5), baseY - 6, (int) Math.ceil(baseX + 2 + width * 0.5), baseY + 6, background.value().argb());
+            event.context.centeredText(mc.font, value, baseX, baseY - 4, currentValue > 0 ? RenderColor.GREEN.argb() : RenderColor.RED.argb());
         }
     }
 

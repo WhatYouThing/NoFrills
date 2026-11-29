@@ -49,6 +49,10 @@ public class DungeonUtil {
         return classCache;
     }
 
+    public static HashSet<String> getDungeonClasses() {
+        return dungeonClasses;
+    }
+
     public static List<Teammate> getAliveTeammates(boolean excludeSelf) {
         List<Teammate> list = new ArrayList<>();
         String playerName = mc.player.getName().getString();
@@ -76,6 +80,14 @@ public class DungeonUtil {
 
     public static boolean isGhost() {
         return mc.player != null && mc.player.isInvisible() && mc.player.getAbilities().mayfly;
+    }
+
+    public static boolean isPrinceScoreMessage(String msg) {
+        return msg.equals("A Prince falls. +1 Bonus Score");
+    }
+
+    public static boolean isBatScoreMessage(String msg) {
+        return msg.equals("A Bat has been slain. +1 Bonus Score");
     }
 
     public static boolean isDungeonStarted() {
@@ -133,7 +145,11 @@ public class DungeonUtil {
     }
 
     public static String getPlayerClass(String name) {
-        return classCache.getOrDefault(name, "");
+        return getPlayerClass(name, "");
+    }
+
+    public static String getPlayerClass(String name, String defaultValue) {
+        return classCache.getOrDefault(name, defaultValue);
     }
 
     public static String getPlayerClass() {

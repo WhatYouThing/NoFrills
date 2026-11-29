@@ -8,28 +8,27 @@ import net.minecraft.network.chat.Component;
 import nofrills.config.Feature;
 import nofrills.config.SettingBool;
 import nofrills.features.hunting.ShardTracker;
+import nofrills.hud.ListeningHudElement;
 import nofrills.hud.SimpleTextElement;
-import nofrills.hud.TickableHudElement;
-import nofrills.hud.clickgui.Settings;
-import nofrills.misc.MutableReference;
+import nofrills.hud.clickgui.settings.Toggle;
 import nofrills.misc.ShardData;
 import nofrills.misc.Utils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
-public final class ShardTrackerDisplay extends SimpleTextElement implements TickableHudElement {
+public final class ShardTrackerDisplay extends SimpleTextElement implements ListeningHudElement {
     private static final String displayNone = "Shard Tracker\n§7None tracked.";
     public final SettingBool hideIfNone = new SettingBool(false, "hideIfNone", instance);
-    private final MutableReference<String> display = new MutableReference<>(displayNone);
+    private final AtomicReference<String> display = new AtomicReference<>(displayNone);
 
     public ShardTrackerDisplay() {
         super(Component.literal(displayNone), new Feature("shardTrackerElement"), "Shard Tracker Display");
         this.options = this.getBaseSettings(List.of(
-                new Settings.Toggle("Hide If None", hideIfNone, "Hides the element if you are not tracking any shards (or the Shard Tracker is disabled).")
+                new Toggle("Hide If None", hideIfNone, "Hides the element if you are not tracking any shards (or the Shard Tracker is disabled).")
         ));
         this.setDesc("Displays information about tracked attribute shards. Used by the Shard Tracker feature.");
-        this.setCategory(Category.Misc);
     }
 
     @Override

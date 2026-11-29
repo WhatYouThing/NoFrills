@@ -5,12 +5,13 @@ import net.minecraft.network.chat.Component;
 import nofrills.config.Feature;
 import nofrills.misc.Utils;
 
-public class TickTimerElement extends SimpleTextElement implements TickableHudElement {
+public class TickTimerElement extends SimpleTextElement implements ListeningHudElement {
     protected final String timerText;
     protected int ticks = -1;
     protected int startTicks = 0;
     protected boolean repeating = false;
     protected boolean autoPause = false;
+    protected boolean clientTick = false;
 
     public TickTimerElement(String text, Feature instance, String label) {
         super(Component.literal(Utils.format(text, "N/A")), instance, label);
@@ -30,11 +31,20 @@ public class TickTimerElement extends SimpleTextElement implements TickableHudEl
 
     @Override
     public void onServerTick() {
-        this.tick();
+        if (!this.clientTick) {
+            this.tick();
+        }
     }
 
     @Override
-    public void onReset() {
+    public void onClientTick() {
+        if (this.clientTick) {
+            this.tick();
+        }
+    }
+
+    @Override
+    public void onServerJoin() {
         if (this.autoPause) {
             this.pause();
         }
@@ -51,12 +61,12 @@ public class TickTimerElement extends SimpleTextElement implements TickableHudEl
         return Utils.formatDecimal(ticks / 20.0) + "s";
     }
 
-    public String getTimeColor() {
-        return Utils.getPercentageColor((double) this.ticks / this.startTicks, true);
+    public int getTimeColor() {
+        return Utils.getPercentageColor((double) this.ticks / this.startTicks, true).hex();
     }
 
     public void updateTimer() {
-        this.setText(Utils.format(this.timerText, this.getTimeColor() + this.ticksAsTime(this.ticks)));
+        this.setText(Utils.formatText(this.timerText, Component.literal(this.ticksAsTime(this.ticks)).withColor(this.getTimeColor())));
     }
 
     public void tick() {
@@ -86,5 +96,9 @@ public class TickTimerElement extends SimpleTextElement implements TickableHudEl
 
     public void setAutoPause() {
         this.autoPause = true;
+    }
+
+    public void setClientTick() {
+        this.clientTick = true;
     }
 }

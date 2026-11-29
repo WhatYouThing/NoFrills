@@ -13,14 +13,14 @@ import net.minecraft.world.item.ItemStack;
 import nofrills.config.Feature;
 import nofrills.config.SettingEnum;
 import nofrills.hud.HudElement;
-import nofrills.hud.TickableHudElement;
-import nofrills.hud.clickgui.Settings;
+import nofrills.hud.ListeningHudElement;
+import nofrills.hud.clickgui.settings.EnumToggle;
 
 import java.util.List;
 
 import static nofrills.Main.mc;
 
-public final class InventoryOverlay extends HudElement implements TickableHudElement {
+public final class InventoryOverlay extends HudElement implements ListeningHudElement {
     public final SettingEnum<HideMode> hideMode;
     private final FlowLayout content;
 
@@ -39,10 +39,9 @@ public final class InventoryOverlay extends HudElement implements TickableHudEle
         this.layout.child(this.content);
         this.hideMode = new SettingEnum<>(HideMode.Disabled, HideMode.class, "hideMode", this.instance);
         this.options = this.getBaseSettings(List.of(
-                new Settings.EnumToggle<>("Hide In Screen", this.hideMode, "Automatically hides the element while a screen is open.\n\nDisabled: The element will appear regardless of screen.\nInventory: The element will be hidden in screens that have item slots (player inventory, containers etc).\nAny: The element will be hidden if any type of screen is present.")
+                new EnumToggle<>("Hide In Screen", this.hideMode, "Automatically hides the element while a screen is open.\n\nDisabled: The element will appear regardless of screen.\nInventory: The element will be hidden in screens that have item slots (player inventory, containers etc).\nAny: The element will be hidden if any type of screen is present.")
         ));
         this.setDesc("Displays the contents of your inventory.");
-        this.setCategory(Category.Info);
     }
 
     @Override
@@ -72,8 +71,8 @@ public final class InventoryOverlay extends HudElement implements TickableHudEle
     public boolean shouldHideInScreen() {
         return switch (this.hideMode.value()) {
             case Disabled -> false;
-            case Inventory -> mc.screen instanceof AbstractContainerScreen<?>;
-            case Any -> mc.screen != null;
+            case Inventory -> mc.gui.screen() instanceof AbstractContainerScreen<?>;
+            case Any -> mc.gui.screen() != null;
         };
     }
 

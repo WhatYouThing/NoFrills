@@ -28,7 +28,7 @@ public class ChaliceHighlight {
 
     @EventHandler
     private static void onNamed(EntityNamedEvent event) {
-        if (instance.isActive() && SlayerUtil.isFightingBoss(SlayerUtil.vampire) && Utils.isInChateau()) {
+        if (instance.isActive() && SlayerUtil.isFightingBoss(SlayerUtil.VAMPIRE) && Utils.isInChateau()) {
             if (!chaliceData.has(event.entity) && chaliceRegex.matcher(event.namePlain).matches()) {
                 chaliceData.add(event.entity);
             }
@@ -37,12 +37,12 @@ public class ChaliceHighlight {
 
     @EventHandler
     private static void onRender(WorldRenderEvent event) {
-        if (instance.isActive() && SlayerUtil.isFightingBoss(SlayerUtil.vampire)) {
+        if (instance.isActive() && SlayerUtil.isFightingBoss(SlayerUtil.VAMPIRE)) {
             for (Entity ent : chaliceData.get()) {
                 BlockPos blockPos = Utils.findGround(ent.blockPosition(), 4);
                 Vec3 pos = ent.position();
                 Vec3 posAdjust = new Vec3(pos.x, blockPos.above(1).getY() + 0.5, pos.z);
-                event.drawFilledWithBeam(AABB.ofSize(posAdjust, 1, 1.25, 1), 256, true, color.value());
+                event.drawFilled(AABB.ofSize(posAdjust, 1, 1.25, 1), true, color.value());
             }
         }
     }

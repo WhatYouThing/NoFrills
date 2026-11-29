@@ -3,27 +3,38 @@ package nofrills.features.general;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.container.UIContainers;
-import io.wispforest.owo.ui.core.*;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.Positioning;
+import io.wispforest.owo.ui.core.Sizing;
 import meteordevelopment.orbit.EventHandler;
+import meteordevelopment.orbit.EventPriority;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.AnvilScreen;
 import net.minecraft.network.chat.Component;
 import nofrills.config.Feature;
 import nofrills.config.SettingBool;
 import nofrills.config.SettingJson;
+import nofrills.config.SettingKeybind;
 import nofrills.events.EventListener;
 import nofrills.events.InputEvent;
-import nofrills.hud.clickgui.Settings;
-import nofrills.hud.clickgui.components.*;
+import nofrills.hud.InnerSettingsScreen;
+import nofrills.hud.clickgui.SettingsScreen;
+import nofrills.hud.clickgui.components.FlatTextbox;
+import nofrills.hud.clickgui.components.ToggleButton;
+import nofrills.hud.clickgui.settings.*;
+import nofrills.misc.DungeonUtil;
 import nofrills.misc.SkyblockData;
 import nofrills.misc.Utils;
-import org.lwjgl.glfw.GLFW;
+import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static nofrills.Main.mc;
@@ -37,24 +48,16 @@ public final class CommandKeybinds {
 
     public static List<FlowLayout> getSettingsList() {
         List<FlowLayout> list = new ArrayList<>();
-        Settings.Toggle allowAllInGuiToggle = new Settings.Toggle("Allow All in GUI", allowAllInGui, "Allow all keybinds to work while any container GUI (inventory/chest/furnace/etc.) is open.");
+        Toggle allowAllInGuiToggle = new Toggle("Allow All in GUI", allowAllInGui, "Allow all keybinds to work while any container GUI (inventory/chest/furnace/etc.) is open.");
         list.add(allowAllInGuiToggle);
-        Settings.BigButton button = new Settings.BigButton("Add New Keybind", btn -> {
+        BigButton button = new BigButton("Add New Keybind", btn -> {
             data.edit(object -> {
                 if (!object.has("binds")) {
                     object.add("binds", new JsonArray());
                 }
-                JsonObject obj = new JsonObject();
-                obj.addProperty("name", "New Keybind");
-                obj.addProperty("key", GLFW.GLFW_KEY_UNKNOWN);
-                obj.addProperty("command", "");
-                obj.addProperty("enabled", true);
-                obj.addProperty("allowInGui", false);
-                obj.addProperty("modifier", Modifier.Any.name());
-                obj.addProperty("islandFilter", "");
-                object.get("binds").getAsJsonArray().add(obj);
+                object.get("binds").getAsJsonArray().add(fillDefaults(new JsonObject()));
             });
-            mc.setScreen(buildSettings());
+            mc.gui.setScreen(buildSettings());
         });
         button.button.verticalSizing(Sizing.fixed(18));
         list.add(button);
@@ -67,17 +70,58 @@ public final class CommandKeybinds {
         return list;
     }
 
-    public static Settings buildSettings() {
-        Settings settings = new Settings(getSettingsList());
+    public static SettingsScreen buildSettings() {
+        SettingsScreen settings = new SettingsScreen(getSettingsList());
         settings.setTitle(Component.literal("Command Keybinds"));
         return settings;
     }
 
-    private static boolean isValidScreen(boolean allowBindInGui) {
-        if ((allowAllInGui.value() || allowBindInGui) && mc.screen instanceof AbstractContainerScreen<?>) {
-            return !(mc.screen instanceof AnvilScreen);
+    private static JsonObject fillDefaults(JsonObject object) {
+        List<Pair<String, JsonPrimitive>> values = List.of(
+                Pair.of("name", new JsonPrimitive("New Keybind")),
+                Pair.of("command", new JsonPrimitive("")),
+                Pair.of("enabled", new JsonPrimitive(true)),
+                Pair.of("allowInGui", new JsonPrimitive(false)),
+                Pair.of("modifier", new JsonPrimitive(Modifier.Any.name()))
+        );
+        if (object.has("key") && object.get("key").getAsJsonPrimitive().isNumber()) {
+            object.addProperty("key", SettingKeybind.upgrade(object.get("key")).orElse(InputConstants.UNKNOWN).getName());
+        } else if (!object.has("key")) {
+            object.addProperty("key", InputConstants.UNKNOWN.getName());
         }
-        return mc.screen == null;
+        if (object.has("classFilter")) {
+            String filter = object.get("classFilter").getAsString();
+            if (!filter.isBlank()) {
+                object.add("classFilterList", Utils.toJsonArray(Arrays.stream(filter.split(",")).map(String::trim).toList()));
+            }
+            object.remove("classFilter");
+        }
+        if (!object.has("classFilterList")) {
+            object.add("classFilterList", new JsonArray());
+        }
+        if (object.has("islandFilter")) {
+            String filter = object.get("islandFilter").getAsString();
+            if (!filter.isBlank()) {
+                object.add("islandFilterList", Utils.toJsonArray(Arrays.stream(filter.split(",")).map(String::trim).toList()));
+            }
+            object.remove("islandFilter");
+        }
+        if (!object.has("islandFilterList")) {
+            object.add("islandFilterList", new JsonArray());
+        }
+        for (Pair<String, JsonPrimitive> value : values) {
+            if (!object.has(value.getKey())) {
+                object.add(value.getKey(), value.getValue());
+            }
+        }
+        return object;
+    }
+
+    private static boolean isValidScreen(boolean allowBindInGui) {
+        if ((allowAllInGui.value() || allowBindInGui) && mc.gui.screen() instanceof AbstractContainerScreen<?>) {
+            return !(mc.gui.screen() instanceof AnvilScreen);
+        }
+        return mc.gui.screen() == null;
     }
 
     private static Modifier getModifierType(String modifier) {
@@ -93,49 +137,49 @@ public final class CommandKeybinds {
         return switch (modifier) {
             case Any -> -1;
             case None -> 0;
-            case Shift -> GLFW.GLFW_MOD_SHIFT;
-            case Alt -> GLFW.GLFW_MOD_ALT;
-            case Ctrl -> GLFW.GLFW_MOD_CONTROL;
+            case Shift -> InputConstants.MOD_SHIFT;
+            case Alt -> InputConstants.MOD_ALT;
+            case Ctrl -> InputConstants.MOD_CONTROL;
         };
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.LOW)
     public static void onKey(InputEvent event) {
-        if (instance.isActive()) {
-            if (data.value().has("binds")) {
-                for (JsonElement entry : data.value().get("binds").getAsJsonArray()) {
-                    JsonObject bind = entry.getAsJsonObject();
-                    if (!bind.has("enabled") || !bind.get("enabled").getAsBoolean()) {
-                        continue;
-                    }
-                    if (!isValidScreen(bind.has("allowInGui") && bind.get("allowInGui").getAsBoolean())) {
-                        continue;
-                    }
-                    if (bind.get("key").getAsInt() != event.key) {
-                        continue;
-                    }
-                    if (bind.has("modifier")) {
-                        String modifier = bind.get("modifier").getAsString();
-                        int required = getRequiredModifier(getModifierType(modifier));
-                        if (required != -1 && event.modifiers != required) {
-                            continue;
-                        }
-                    }
-                    if (bind.has("islandFilter")) {
-                        String filter = bind.get("islandFilter").getAsString();
-                        String island = SkyblockData.getArea();
-                        if (!filter.isEmpty() && !island.isEmpty() && !Utils.toLower(filter).contains(Utils.toLower(island))) {
-                            continue;
-                        }
-                    }
-                    String command = bind.get("command").getAsString();
-                    if (!command.isEmpty()) {
-                        if (event.action == GLFW.GLFW_PRESS) {
-                            Utils.sendMessage(command);
-                        }
-                        event.cancel();
-                        break;
-                    }
+        if (instance.isActive() && data.value().has("binds")) {
+            for (JsonElement entry : data.value().get("binds").getAsJsonArray()) {
+                JsonObject bind = fillDefaults(entry.getAsJsonObject());
+                if (!bind.get("enabled").getAsBoolean()) {
+                    continue;
+                }
+                if (!isValidScreen(bind.get("allowInGui").getAsBoolean())) {
+                    continue;
+                }
+                if (!event.isKey(bind.get("key").getAsString())) {
+                    continue;
+                }
+                String modifier = bind.get("modifier").getAsString();
+                int required = getRequiredModifier(getModifierType(modifier));
+                if (required != -1 && event.modifiers != required) {
+                    continue;
+                }
+                String className = Utils.toLower(DungeonUtil.getPlayerClass());
+                List<String> classList = bind.get("classFilterList").getAsJsonArray().asList().stream()
+                        .map(e -> Utils.toLower(e.getAsString().trim()))
+                        .toList();
+                if (!classList.isEmpty() && !className.isEmpty() && !classList.contains(className)) {
+                    continue;
+                }
+                String area = Utils.toLower(SkyblockData.getArea());
+                List<String> islandList = bind.get("islandFilterList").getAsJsonArray().asList().stream()
+                        .map(e -> Utils.toLower(e.getAsString().trim()))
+                        .toList();
+                if (!islandList.isEmpty() && !area.isEmpty() && !islandList.contains(area)) {
+                    continue;
+                }
+                String command = bind.get("command").getAsString();
+                if (!command.isEmpty()) {
+                    event.consume(() -> Utils.sendMessage(command));
+                    break;
                 }
             }
         }
@@ -168,15 +212,15 @@ public final class CommandKeybinds {
             mainToggle.sizing(Sizing.fixed(50), Sizing.fixed(18)).margins(Insets.of(1, 0, 0, 3));
             mainToggle.tooltip(Component.literal("The main toggle for this command keybind."));
             mainToggle.onToggled().subscribe(toggle -> data.edit(obj -> this.getData(obj).addProperty("enabled", toggle)));
-            ButtonComponent editButton = UIComponents.button(Component.literal("Edit").withColor(0xffffff), button -> mc.setScreen(this.buildKeybindSettings()));
+            ButtonComponent editButton = UIComponents.button(Component.literal("Edit").withColor(0xffffff), button -> mc.gui.setScreen(this.buildKeybindSettings()));
             editButton.sizing(Sizing.fixed(48), Sizing.fixed(18)).margins(Insets.of(1, 0, 0, 0));
-            editButton.renderer(Settings.buttonRendererWhite);
+            editButton.renderer(SettingsScreen.buttonRendererWhite);
             ButtonComponent delete = UIComponents.button(Component.literal("Delete").withColor(0xffffff), button -> {
                 data.edit(object -> object.get("binds").getAsJsonArray().remove(this.index));
-                mc.setScreen(buildSettings());
+                mc.gui.setScreen(buildSettings());
             });
             delete.positioning(Positioning.relative(100, 50)).verticalSizing(Sizing.fixed(18));
-            delete.renderer(Settings.buttonRendererWhite);
+            delete.renderer(SettingsScreen.buttonRendererWhite);
 
             this.child(input);
             this.child(mainToggle);
@@ -185,7 +229,7 @@ public final class CommandKeybinds {
         }
 
         public JsonObject getData(JsonObject object) {
-            return object.get("binds").getAsJsonArray().get(this.index).getAsJsonObject();
+            return fillDefaults(object.get("binds").getAsJsonArray().get(this.index).getAsJsonObject());
         }
 
         public JsonObject getData() {
@@ -193,102 +237,85 @@ public final class CommandKeybinds {
         }
 
         public FlowLayout buildCommandInputSetting() {
-            FlowLayout layout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-            layout.padding(Insets.of(5));
-            layout.horizontalAlignment(HorizontalAlignment.LEFT);
-            PlainLabel label = new PlainLabel(Component.literal("Command"));
-            label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
-            FlatTextbox input = new FlatTextbox(Sizing.fixed(200));
-            input.text(this.getData().get("command").getAsString());
-            input.tooltip(Component.literal("The message/command that this keybind will send."));
-            input.onChanged().subscribe(value -> data.edit(obj -> this.getData(obj).addProperty("command", value)));
-            layout.child(label);
-            layout.child(input);
-            return layout;
+            return new TextInput(
+                    "Command",
+                    this.getData().get("command").getAsString(),
+                    "",
+                    "The message/command that this keybind will send.",
+                    s -> data.edit(obj -> this.getData(obj).addProperty("command", s))
+            );
         }
 
         public FlowLayout buildAllowInGuiSetting() {
-            FlowLayout layout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-            layout.padding(Insets.of(5));
-            layout.horizontalAlignment(HorizontalAlignment.LEFT);
-            PlainLabel label = new PlainLabel(Component.literal("Allow in GUI"));
-            label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
-            ToggleButton allowInGuiToggle = new ToggleButton(this.getData().has("allowInGui") && this.getData().get("allowInGui").getAsBoolean());
-            allowInGuiToggle.sizing(Sizing.fixed(50), Sizing.fixed(20));
-            allowInGuiToggle.tooltip(Component.literal("Allow this keybind to work while any container GUI (inventory/chest/furnace/etc.) is open."));
-            allowInGuiToggle.onToggled().subscribe(toggle -> data.edit(obj -> this.getData(obj).addProperty("allowInGui", toggle)));
-            layout.child(label);
-            layout.child(allowInGuiToggle);
-            return layout;
+            return new Toggle(
+                    "Allow in GUI",
+                    this.getData().get("allowInGui").getAsBoolean(),
+                    false,
+                    "Allow this keybind to work while any container GUI (inventory/chest/furnace/etc.) is open.",
+                    b -> data.edit(obj -> this.getData(obj).addProperty("allowInGui", b))
+            );
         }
 
         public FlowLayout buildKeybindSetting() {
-            FlowLayout layout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-            layout.padding(Insets.of(5));
-            layout.horizontalAlignment(HorizontalAlignment.LEFT);
-            PlainLabel label = new PlainLabel(Component.literal("Keybind"));
-            label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
-            KeybindButton keybind = new KeybindButton();
-            keybind.verticalSizing(Sizing.fixed(20)).horizontalSizing(Sizing.fixed(100));
-            keybind.bind(this.getData(data.value()).get("key").getAsInt());
-            keybind.tooltip(Component.literal("The key bound to this command."));
-            keybind.onBound().subscribe(key -> data.edit(object -> this.getData(object).addProperty("key", key)));
-            layout.child(label);
-            layout.child(keybind);
-            return layout;
+            return new Keybind(
+                    "Keybind",
+                    Utils.getInputKey(this.getData().get("key").getAsString()),
+                    InputConstants.UNKNOWN,
+                    "The key bound to this command.",
+                    k -> data.edit(object -> this.getData(object).addProperty("key", k.getName()))
+            );
         }
 
         public FlowLayout buildModifierSetting() {
-            FlowLayout layout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-            layout.padding(Insets.of(5));
-            layout.horizontalAlignment(HorizontalAlignment.LEFT);
-            PlainLabel label = new PlainLabel(Component.literal("Modifier Key"));
-            label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
-            EnumButton<Modifier> modifier = new EnumButton<>(this.getData(data.value()).has("modifier") ? this.getData(data.value()).get("modifier").getAsString() : "Any", Modifier.Any, Modifier.class);
-            modifier.onChanged().subscribe(value -> data.edit(object -> this.getData(object).addProperty("modifier", value)));
-            modifier.sizing(Sizing.fixed(80), Sizing.fixed(20));
-            modifier.tooltip(Component.literal("The modifier key required to execute the keybind.\n\nAny: Executes regardless of modifier.\nNone: Executes only if no modifier (Shift, Alt, etc.) is held.\nShift: Executes only if Shift is held.\nCtrl: Executes only if Ctrl is held.\nAlt: Executes only if Alt is held."));
-            layout.child(label);
-            layout.child(modifier);
-            return layout;
+            return new EnumToggle<>(
+                    "Modifier Key",
+                    getModifierType(this.getData().get("modifier").getAsString()),
+                    Modifier.Any,
+                    Modifier.class,
+                    "The modifier key required to execute the keybind.\n\nAny: Executes regardless of modifier.\nNone: Executes only if no modifier (Shift, Alt, etc.) is held.\nShift: Executes only if Shift is held.\nCtrl: Executes only if Ctrl is held.\nAlt: Executes only if Alt is held.",
+                    e -> data.edit(object -> this.getData(object).addProperty("modifier", e.name()))
+            );
+        }
+
+        public FlowLayout buildClassFilterSetting() {
+            return new TextEntryList(
+                    "Class Filter",
+                    () -> this.getData().get("classFilterList").getAsJsonArray().asList().stream().map(JsonElement::getAsString).toList(),
+                    "Prevents this keybind from working if your selected dungeon class is not on this list.\nLeave empty to disable class filtering.",
+                    l -> data.edit(obj -> this.getData(obj).add("classFilterList", Utils.toJsonArray(l))),
+                    s -> DungeonUtil.getDungeonClasses().stream()
+                            .filter(c -> Utils.toLower(c).startsWith(Utils.toLower(s)))
+                            .sorted()
+                            .toList()
+            );
         }
 
         public FlowLayout buildIslandFilterSetting() {
-            FlowLayout layout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-            layout.padding(Insets.of(5));
-            layout.horizontalAlignment(HorizontalAlignment.LEFT);
-            PlainLabel label = new PlainLabel(Component.literal("Island Filter"));
-            label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
-            FlatTextbox input = new FlatTextbox(Sizing.fixed(200));
-            input.text(this.getData().has("islandFilter") ? this.getData().get("islandFilter").getAsString() : "");
-            input.tooltip(Component.literal("A list of islands that this keybind requires to work.\nFor example: \"catacombs kuudra\" will disable the keybind\nif your current area is not either Kuudra or Dungeons.\n\nLeave empty to disable island filtering."));
-            input.onChanged().subscribe(value -> data.edit(obj -> this.getData(obj).addProperty("islandFilter", value)));
-            layout.child(label);
-            layout.child(input);
-            return layout;
+            return new TextEntryList(
+                    "Island Filter",
+                    () -> this.getData().get("islandFilterList").getAsJsonArray().asList().stream().map(JsonElement::getAsString).toList(),
+                    "Prevents this keybind from working if the current tablist area name is not on this list.\nLeave empty to disable island filtering.",
+                    l -> data.edit(obj -> this.getData(obj).add("islandFilterList", Utils.toJsonArray(l))),
+                    s -> SkyblockData.getKnownAreas().stream()
+                            .filter(a -> Utils.toLower(a).startsWith(Utils.toLower(s)))
+                            .sorted()
+                            .toList()
+            );
         }
 
-        public CommandKeybindsSettings buildKeybindSettings() {
+        public InnerSettingsScreen buildKeybindSettings() {
             List<FlowLayout> list = new ArrayList<>();
             list.add(this.buildCommandInputSetting());
             list.add(this.buildAllowInGuiSetting());
             list.add(this.buildKeybindSetting());
             list.add(this.buildModifierSetting());
+            list.add(this.buildClassFilterSetting());
             list.add(this.buildIslandFilterSetting());
-            CommandKeybindsSettings settings = new CommandKeybindsSettings(list);
-            settings.setTitle(Component.literal("Command Keybind: " + (this.getData().has("name") ? this.getData().get("name").getAsString() : "New Keybind")));
-            return settings;
-        }
-    }
-
-    public static final class CommandKeybindsSettings extends Settings {
-        public CommandKeybindsSettings(List<FlowLayout> settings) {
-            super(settings);
-        }
-
-        @Override
-        public void onClose() {
-            mc.setScreen(buildSettings());
+            return new InnerSettingsScreen(
+                    list,
+                    Component.literal("Command Keybind: " + this.getData().get("name").getAsString()),
+                    buildSettings()
+            );
         }
     }
 }

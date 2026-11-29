@@ -12,6 +12,7 @@ import nofrills.events.ScreenRenderEvent;
 import nofrills.events.SlotUpdateEvent;
 import nofrills.misc.NoFrillsAPI;
 import nofrills.misc.RenderColor;
+import nofrills.misc.ShardData;
 import nofrills.misc.Utils;
 
 import java.util.HashMap;
@@ -23,7 +24,7 @@ import static nofrills.misc.NoFrillsAPI.bazaarPricing;
 
 @EventListener
 public class KuudraChestValue {
-    public static final Feature instance = new Feature("kuudraChestValue", Feature.Flags.UsePricingAPI);
+    public static final Feature instance = new Feature("kuudraChestValue", APIFlags.UsePricingAPI);
 
     public static final SettingInt petBonus = new SettingInt(0, "petBonus", instance);
     public static final SettingEnum<Factions> faction = new SettingEnum<>(Factions.Unknown, Factions.class, "faction", instance);
@@ -58,6 +59,16 @@ public class KuudraChestValue {
             cost += i > 7 ? i * 10 - 10 : i * 5 + 25; // simple formula for the price of each star on a basic tier piece
         }
         return cost;
+    }
+
+    public static double getEssenceMultiplier() {
+        ShardData.CachedShard lavaLeech = ShardData.getFromCache("Lava Leech").orElse(ShardData.CachedShard.EMPTY);
+        ShardData.CachedShard komodoDragon = ShardData.getFromCache("Komodo Dragon").orElse(ShardData.CachedShard.EMPTY);
+        ShardData.CachedShard tiamat = ShardData.getFromCache("Tiamat").orElse(ShardData.CachedShard.EMPTY);
+        int lavaLeechLevel = lavaLeech.enabled() ? lavaLeech.level() : 0;
+        int komodoDragonLevel = komodoDragon.enabled() ? komodoDragon.level() : 0;
+        int tiamatLevel = tiamat.enabled() ? tiamat.level() : 0;
+        return 1 + petBonus.value() * 0.01 + (lavaLeechLevel * 0.01) * (1 + (komodoDragonLevel * 0.02) * (1 + tiamatLevel * 0.05));
     }
 
     public static String getKeyTier(String keyName) {
@@ -134,10 +145,10 @@ public class KuudraChestValue {
         String[] parts = name.split(" ");
         String last = parts[parts.length - 1];
         if (last.startsWith("x")) {
-            Optional<Integer> quantity = Utils.parseInt(last.replaceAll("x", "").replaceAll(",", ""));
+            Optional<Integer> quantity = Utils.parseInt(last.replace("x", "").replace(",", ""));
             if (quantity.isPresent()) {
                 if (name.startsWith("Crimson Essence")) {
-                    return (int) Math.floor(quantity.get() * (1 + petBonus.value() * 0.01));
+                    return (int) Math.floor(quantity.get() * getEssenceMultiplier());
                 }
                 return quantity.get();
             }
@@ -148,7 +159,7 @@ public class KuudraChestValue {
     @EventHandler
     private static void onSlot(SlotUpdateEvent event) {
         if (instance.isActive() && !event.isInventory && isLootChest(event.title) && Utils.isInLootArea()) {
-            if (event.stack.getItem().equals(Items.BLACK_STAINED_GLASS_PANE)) {
+            if (event.stack.getItem().equals(Items.STAINED_GLASS_PANE.black())) {
                 return;
             }
             String name = Utils.toPlain(event.stack.getHoverName());
@@ -184,8 +195,8 @@ public class KuudraChestValue {
             int width = mc.font.width(value);
             int baseX = targetSlot.x + 8;
             int baseY = targetSlot.y + 8;
-            event.context.fill((int) Math.floor(baseX - 2 - width * 0.5), baseY - 6, (int) Math.ceil(baseX + 2 + width * 0.5), baseY + 6, background.value().argb);
-            event.context.centeredText(mc.font, value, baseX, baseY - 4, currentValue > 0 ? RenderColor.GREEN.argb : RenderColor.RED.argb);
+            event.context.fill((int) Math.floor(baseX - 2 - width * 0.5), baseY - 6, (int) Math.ceil(baseX + 2 + width * 0.5), baseY + 6, background.value().argb());
+            event.context.centeredText(mc.font, value, baseX, baseY - 4, currentValue > 0 ? RenderColor.GREEN.argb() : RenderColor.RED.argb());
         }
     }
 

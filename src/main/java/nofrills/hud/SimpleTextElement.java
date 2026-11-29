@@ -12,8 +12,11 @@ import nofrills.config.Feature;
 import nofrills.config.SettingBool;
 import nofrills.config.SettingColor;
 import nofrills.config.SettingEnum;
-import nofrills.hud.clickgui.Settings;
+import nofrills.hud.clickgui.SettingsScreen;
 import nofrills.hud.clickgui.components.PlainLabel;
+import nofrills.hud.clickgui.settings.ColorPicker;
+import nofrills.hud.clickgui.settings.EnumToggle;
+import nofrills.hud.clickgui.settings.Toggle;
 import nofrills.misc.RenderColor;
 
 import java.util.ArrayList;
@@ -23,8 +26,8 @@ public abstract class SimpleTextElement extends HudElement {
     public final SettingEnum<TextAlignment> textAlignment;
     public final SettingBool textShadow;
     public final SettingColor textColor;
+    public final MutableComponent defaultText;
     public MutableComponent text;
-    public MutableComponent defaultText;
     public LabelComponent label;
 
     protected SimpleTextElement(MutableComponent text, Feature instance, String label) {
@@ -41,8 +44,7 @@ public abstract class SimpleTextElement extends HudElement {
 
     @Override
     public boolean shouldRender() {
-        boolean shouldRender = super.shouldRender();
-        if (shouldRender) {
+        if (super.shouldRender()) {
             HorizontalAlignment alignment = switch (this.textAlignment.value()) {
                 case Left -> HorizontalAlignment.LEFT;
                 case Center -> HorizontalAlignment.CENTER;
@@ -51,38 +53,64 @@ public abstract class SimpleTextElement extends HudElement {
             this.label.shadow(this.textShadow.value());
             this.label.horizontalTextAlignment(alignment);
             this.layout.horizontalAlignment(alignment);
+            return true;
         }
-        return shouldRender;
+        return false;
     }
 
     @Override
-    public HudSettings getBaseSettings() {
+    public SettingsScreen getBaseSettings() {
         return this.getBaseSettings(new ArrayList<>());
     }
 
     @Override
-    public HudSettings getBaseSettings(List<FlowLayout> extra) {
+    public SettingsScreen getBaseSettings(List<FlowLayout> extra) {
         List<FlowLayout> list = new ArrayList<>(extra);
-        list.add(new Settings.Toggle("Shadow", this.textShadow, "Adds a shadow to the element's text."));
-        list.add(new Settings.EnumToggle<>("Alignment", this.textAlignment, "The alignment of the element's text."));
-        list.add(new Settings.ColorPicker("Text Color", this.textColor, "The base color of the element's text."));
+        list.add(new Toggle("Shadow", this.textShadow, "Adds a shadow to the element's text."));
+        list.add(new EnumToggle<>("Alignment", this.textAlignment, "The alignment of the element's text."));
+        list.add(new ColorPicker("Text Color", this.textColor, "The base color of the element's text."));
         return super.getBaseSettings(list);
     }
 
+    @Override
+    public void updatePosition(double x, double y) {
+        super.updatePosition(x - this.getAlignOffset(), y);
+    }
+
+    @Override
+    public void savePosition(double x, double y) {
+        super.savePosition(x + this.getAlignOffset(), y);
+    }
+
+    public void onTextChanged() {
+        this.updatePosition();
+    }
+
     public void setText(String text) {
-        this.label.text(Component.literal(text).withColor(this.getTextColor()));
+        this.setText(Component.literal(text));
     }
 
     public void setText(MutableComponent text) {
-        this.label.text(text.withColor(this.getTextColor()));
+        MutableComponent withColor = text.withColor(this.getTextColor());
+        this.label.text(withColor);
+        this.text = withColor;
+        this.onTextChanged();
     }
 
     public void setDefaultText() {
-        this.label.text(this.defaultText);
+        this.setText(this.defaultText);
     }
 
     public final int getTextColor() {
-        return this.textColor.value().hex;
+        return this.textColor.value().hex();
+    }
+
+    public final double getAlignOffset() {
+        return switch (this.textAlignment.value()) {
+            case Left -> 0.0;
+            case Center -> this.width() * 0.5;
+            case Right -> this.width();
+        };
     }
 
     public enum TextAlignment {

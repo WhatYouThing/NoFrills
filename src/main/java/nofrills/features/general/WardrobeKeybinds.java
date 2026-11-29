@@ -1,22 +1,17 @@
 package nofrills.features.general;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import nofrills.config.Feature;
-import nofrills.config.SettingBool;
-import nofrills.config.SettingEnum;
-import nofrills.config.SettingKeybind;
+import nofrills.config.*;
 import nofrills.events.EventListener;
 import nofrills.events.InputEvent;
 import nofrills.misc.Utils;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.regex.Pattern;
@@ -29,16 +24,17 @@ public class WardrobeKeybinds {
 
     public static final SettingEnum<KeybindStyle> style = new SettingEnum<>(KeybindStyle.Simple, KeybindStyle.class, "style", instance.key());
     public static final SettingBool noUnequip = new SettingBool(false, "noUnequip", instance.key());
-    public static final SettingBool sound = new SettingBool(false, "sound", instance.key());
-    public static final SettingKeybind custom1 = new SettingKeybind(GLFW.GLFW_KEY_UNKNOWN, "custom1", instance.key());
-    public static final SettingKeybind custom2 = new SettingKeybind(GLFW.GLFW_KEY_UNKNOWN, "custom2", instance.key());
-    public static final SettingKeybind custom3 = new SettingKeybind(GLFW.GLFW_KEY_UNKNOWN, "custom3", instance.key());
-    public static final SettingKeybind custom4 = new SettingKeybind(GLFW.GLFW_KEY_UNKNOWN, "custom4", instance.key());
-    public static final SettingKeybind custom5 = new SettingKeybind(GLFW.GLFW_KEY_UNKNOWN, "custom5", instance.key());
-    public static final SettingKeybind custom6 = new SettingKeybind(GLFW.GLFW_KEY_UNKNOWN, "custom6", instance.key());
-    public static final SettingKeybind custom7 = new SettingKeybind(GLFW.GLFW_KEY_UNKNOWN, "custom7", instance.key());
-    public static final SettingKeybind custom8 = new SettingKeybind(GLFW.GLFW_KEY_UNKNOWN, "custom8", instance.key());
-    public static final SettingKeybind custom9 = new SettingKeybind(GLFW.GLFW_KEY_UNKNOWN, "custom9", instance.key());
+    public static final SettingBool playSound = new SettingBool(false, "sound", instance.key());
+    public static final SettingSound sound = new SettingSound("entity.horse.armor", 1.0, 1.0, "sound", instance);
+    public static final SettingKeybind custom1 = new SettingKeybind(InputConstants.UNKNOWN, "custom1", instance.key());
+    public static final SettingKeybind custom2 = new SettingKeybind(InputConstants.UNKNOWN, "custom2", instance.key());
+    public static final SettingKeybind custom3 = new SettingKeybind(InputConstants.UNKNOWN, "custom3", instance.key());
+    public static final SettingKeybind custom4 = new SettingKeybind(InputConstants.UNKNOWN, "custom4", instance.key());
+    public static final SettingKeybind custom5 = new SettingKeybind(InputConstants.UNKNOWN, "custom5", instance.key());
+    public static final SettingKeybind custom6 = new SettingKeybind(InputConstants.UNKNOWN, "custom6", instance.key());
+    public static final SettingKeybind custom7 = new SettingKeybind(InputConstants.UNKNOWN, "custom7", instance.key());
+    public static final SettingKeybind custom8 = new SettingKeybind(InputConstants.UNKNOWN, "custom8", instance.key());
+    public static final SettingKeybind custom9 = new SettingKeybind(InputConstants.UNKNOWN, "custom9", instance.key());
 
     private static final List<SettingKeybind> customKeys = List.of(
             custom1,
@@ -52,9 +48,9 @@ public class WardrobeKeybinds {
             custom9
     );
     private static final List<Item> validButtons = List.of(
-            Items.LIME_DYE,
-            Items.PINK_DYE,
-            Items.GRAY_DYE
+            Items.DYE.lime(),
+            Items.DYE.pink(),
+            Items.DYE.gray()
     );
     private static final Pattern armorPattern = Pattern.compile("\\([0-9]*/[0-9]*\\) Armor Sets");
     private static final Pattern equipmentPattern = Pattern.compile("\\([0-9]*/[0-9]*\\) Equipment Sets");
@@ -70,15 +66,14 @@ public class WardrobeKeybinds {
     private static int getTargetSlot(InputEvent event, int page) {
         return switch (style.value()) {
             case Simple -> {
-                if (event.key >= GLFW.GLFW_KEY_1 && event.key <= GLFW.GLFW_KEY_9) {
-                    yield event.key - 48 + (page - 1) * 9;
+                if (event.key.getValue() >= InputConstants.KEY_1 && event.key.getValue() <= InputConstants.KEY_9) {
+                    yield event.key.getValue() - 48 + (page - 1) * 9;
                 }
                 yield -1;
             }
             case Hotbar -> {
                 for (int i = 1; i <= 9; i++) {
-                    KeyMapping binding = mc.options.keyHotbarSlots[i - 1]; // could crash if someone is doing some voodoo
-                    if (Utils.matchesKey(binding, event.keyInput, event.mouseInput)) {
+                    if (event.isKey(mc.options.keyHotbarSlots[i - 1])) {
                         yield i + (page - 1) * 9;
                     }
                 }
@@ -101,7 +96,7 @@ public class WardrobeKeybinds {
         Item item = stack.getItem();
         String name = Utils.toPlain(stack.getHoverName());
         if (!stack.isEmpty() && target != -1 && name.startsWith(Utils.format("Slot {}:", target))) {
-            if (noUnequip.value() && item.equals(Items.LIME_DYE)) {
+            if (noUnequip.value() && item.equals(Items.DYE.lime())) {
                 return false;
             }
             return validButtons.stream().anyMatch(item::equals);
@@ -111,17 +106,17 @@ public class WardrobeKeybinds {
 
     @EventHandler
     public static void onKey(InputEvent event) {
-        if (instance.isActive() && mc.screen instanceof AbstractContainerScreen<?> container) {
+        if (instance.isActive() && mc.gui.screen() instanceof AbstractContainerScreen<?> container) {
             int page = getWardrobePage(Utils.toPlain(container.getTitle()).trim());
             if (page == -1) return;
             int target = getTargetSlot(event, page);
             if (target != -1) {
                 for (Slot slot : Utils.getContainerSlots(container.getMenu())) {
                     if (isEquipButton(slot, target)) {
-                        if (event.action == GLFW.GLFW_PRESS) {
-                            Utils.click(container.getMenu().containerId, slot.index, GLFW.GLFW_MOUSE_BUTTON_MIDDLE, ContainerInput.CLONE);
-                            if (sound.value()) {
-                                Utils.playSound(SoundEvents.HORSE_ARMOR, 0.69f, 1.0f);
+                        if (event.action == InputConstants.PRESS) {
+                            Utils.click(container.getMenu().containerId, slot.index, InputConstants.MOUSE_BUTTON_MIDDLE, ContainerInput.CLONE);
+                            if (playSound.value()) {
+                                Utils.playSound(sound.sound().value(), sound.volume().valueFloat(), sound.pitch().valueFloat());
                             }
                         }
                         break;

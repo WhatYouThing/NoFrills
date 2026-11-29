@@ -7,10 +7,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import nofrills.config.Feature;
-import nofrills.config.SettingBool;
-import nofrills.config.SettingColor;
-import nofrills.config.SettingDouble;
+import nofrills.config.*;
 import nofrills.events.EventListener;
 import nofrills.events.ScreenOpenEvent;
 import nofrills.events.SlotUpdateEvent;
@@ -26,7 +23,7 @@ import static nofrills.misc.NoFrillsAPI.bazaarPricing;
 
 @EventListener
 public class CroesusSolver {
-    public static final Feature instance = new Feature("croesusSolver", Feature.Flags.UsePricingAPI);
+    public static final Feature instance = new Feature("croesusSolver", APIFlags.UsePricingAPI);
 
     public static final SettingColor profitColor = new SettingColor(RenderColor.fromFormat(ChatFormatting.GREEN), "profitColor", instance);
     public static final SettingColor profitSecondaryColor = new SettingColor(RenderColor.fromFormat(ChatFormatting.YELLOW), "profitSecondaryColor", instance);
@@ -104,7 +101,7 @@ public class CroesusSolver {
                 value += DungeonChestValue.getLootValue(id) * quantity;
             } else {
                 if (line.endsWith(" Coins")) {
-                    cost += Utils.parseInt(line.substring(0, line.indexOf(" ")).replaceAll(",", "")).orElse(0);
+                    cost += Utils.parseInt(line.substring(0, line.indexOf(" ")).replace(",", "")).orElse(0);
                 }
             }
         }
@@ -145,10 +142,9 @@ public class CroesusSolver {
     @EventHandler
     private static void onTooltip(TooltipRenderEvent event) {
         if (instance.isActive() && valueTooltip.value() && Utils.isInLootArea()) {
-            Slot slot = Utils.getFocusedSlot();
-            if (slot != null && chestValues.containsKey(slot)) {
-                double value = chestValues.get(slot);
-                MutableComponent valueText = Component.literal(Utils.formatSeparator(value)).withColor(value > 0 ? RenderColor.GREEN.argb : RenderColor.RED.argb);
+            if (event.slot != null && chestValues.containsKey(event.slot)) {
+                double value = chestValues.get(event.slot);
+                MutableComponent valueText = Component.literal(Utils.formatSeparator(value)).withColor(value > 0 ? RenderColor.GREEN.argb() : RenderColor.RED.argb());
                 event.addLine(Utils.getShortTag().append("§bChest Value: §r").append(valueText));
             }
         }

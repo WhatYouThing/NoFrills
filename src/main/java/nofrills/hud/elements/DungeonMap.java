@@ -21,10 +21,16 @@ import net.minecraft.world.level.saveddata.maps.MapDecoration;
 import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.phys.Vec3;
-import nofrills.config.*;
+import nofrills.config.Feature;
+import nofrills.config.SettingBool;
+import nofrills.config.SettingDouble;
+import nofrills.config.SettingEnum;
+import nofrills.features.dungeons.ClassColors;
 import nofrills.hud.HudElement;
-import nofrills.hud.TickableHudElement;
-import nofrills.hud.clickgui.Settings;
+import nofrills.hud.ListeningHudElement;
+import nofrills.hud.clickgui.settings.EnumToggle;
+import nofrills.hud.clickgui.settings.SliderDouble;
+import nofrills.hud.clickgui.settings.Toggle;
 import nofrills.misc.DungeonUtil;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
@@ -35,7 +41,7 @@ import java.util.List;
 
 import static nofrills.Main.mc;
 
-public final class DungeonMap extends HudElement implements TickableHudElement {
+public final class DungeonMap extends HudElement implements ListeningHudElement {
     public static DynamicTexture mapTexture;
     private final TextureAtlas atlasTexture = mc.getAtlasManager().getAtlasOrThrow(AtlasIds.MAP_DECORATIONS);
     private final SettingDouble selfMarkerScale = new SettingDouble(7.0, "selfMarkerScale", this.instance);
@@ -43,11 +49,6 @@ public final class DungeonMap extends HudElement implements TickableHudElement {
     private final SettingDouble playerNameScale = new SettingDouble(0.8, "playerNameScale", this.instance);
     private final SettingEnum<NameMode> playerNameMode = new SettingEnum<>(NameMode.Normal, NameMode.class, "playerNameMode", this.instance);
     private final SettingEnum<NameDisplayMode> playerNameDisplayMode = new SettingEnum<>(NameDisplayMode.Disabled, NameDisplayMode.class, "playerNameDisplayMode", this.instance);
-    private final SettingColor healColor = new SettingColor(RenderColor.fromHex(0xecb50c), "healerColor", this.instance);
-    private final SettingColor mageColor = new SettingColor(RenderColor.fromHex(0x1793c4), "mageColor", this.instance);
-    private final SettingColor bersColor = new SettingColor(RenderColor.fromHex(0xe7413c), "bersColor", this.instance);
-    private final SettingColor archColor = new SettingColor(RenderColor.fromHex(0x4a14b7), "archColor", this.instance);
-    private final SettingColor tankColor = new SettingColor(RenderColor.fromHex(0x768f46), "tankColor", this.instance);
     private final SettingBool debug = new SettingBool(false, "debug", this.instance);
     private List<DungeonUtil.Teammate> teammates = List.of();
     private MapParameters parameters = null;
@@ -57,20 +58,14 @@ public final class DungeonMap extends HudElement implements TickableHudElement {
         super(new Feature("dungeonMapElement"), "Dungeon Map");
         this.layout.sizing(Sizing.fixed(128), Sizing.fixed(128));
         this.options = this.getBaseSettings(List.of(
-                new Settings.SliderDouble("Self Scale", 0.0, 10.0, 0.01, this.selfMarkerScale, "The scale of your own player marker on the map."),
-                new Settings.SliderDouble("Player Scale", 0.0, 2.0, 0.01, this.playerMarkerScale, "The scale of the markers of your teammates."),
-                new Settings.SliderDouble("Name Scale", 0.0, 1.0, 0.01, this.playerNameScale, "The scale of the name displayed below teammate markers."),
-                new Settings.EnumToggle<>("Name Mode", this.playerNameMode, "The mode of how the player names are displayed.\n\nNormal: The full name of the player is displayed.\nClass: A short player class label is displayed (\"Arch\", \"Bers\" etc.)."),
-                new Settings.EnumToggle<>("Name Display Mode", this.playerNameDisplayMode, "The mode of when the player names are displayed.\n\nAlways: The names are always displayed.\nLeapOnly: The names are displayed only while holding a leap.\nDisabled: No names displayed."),
-                new Settings.ColorPicker("Healer Color", this.healColor, "The color used for the Healer marker name text."),
-                new Settings.ColorPicker("Mage Color", this.mageColor, "The color used for the Mage marker name text."),
-                new Settings.ColorPicker("Bers Color", this.bersColor, "The color used for the Berserk marker name text."),
-                new Settings.ColorPicker("Archer Color", this.archColor, "The color used for the Archer marker name text."),
-                new Settings.ColorPicker("Tank Color", this.tankColor, "The color used for the Tank marker name text."),
-                new Settings.Toggle("Debug", this.debug, "Outputs debug information about the map's behavior.")
+                new SliderDouble("Self Scale", 0.0, 10.0, 0.01, this.selfMarkerScale, "The scale of your own player marker on the map."),
+                new SliderDouble("Player Scale", 0.0, 2.0, 0.01, this.playerMarkerScale, "The scale of the markers of your teammates."),
+                new SliderDouble("Name Scale", 0.0, 1.0, 0.01, this.playerNameScale, "The scale of the name displayed below teammate markers."),
+                new EnumToggle<>("Name Mode", this.playerNameMode, "The mode of how the player names are displayed.\n\nNormal: The full name of the player is displayed.\nClass: A short player class label is displayed (\"Arch\", \"Bers\" etc.)."),
+                new EnumToggle<>("Name Display Mode", this.playerNameDisplayMode, "The mode of when the player names are displayed.\n\nAlways: The names are always displayed.\nLeapOnly: The names are displayed only while holding a leap.\nDisabled: No names displayed."),
+                new Toggle("Debug", this.debug, "Outputs debug information about the map's behavior.")
         ));
         this.setDesc("Displays the dungeon map while in Dungeons.");
-        this.setCategory(Category.Dungeons);
     }
 
     @Override
@@ -114,7 +109,7 @@ public final class DungeonMap extends HudElement implements TickableHudElement {
                 }
             }
         } else if (this.isEditingHud()) {
-            context.centeredText(mc.font, "Dungeon Map", (int) (this.width * 0.5), (int) (this.height * 0.5) - 4, RenderColor.WHITE.argb);
+            context.centeredText(mc.font, "Dungeon Map", (int) (this.width * 0.5), (int) (this.height * 0.5) - 4, RenderColor.WHITE.argb());
         }
         matrices.popMatrix();
     }
@@ -126,7 +121,7 @@ public final class DungeonMap extends HudElement implements TickableHudElement {
     }
 
     @Override
-    public void onReset() {
+    public void onServerJoin() {
         this.teammates = List.of();
         this.parameters = null;
     }
@@ -180,14 +175,7 @@ public final class DungeonMap extends HudElement implements TickableHudElement {
             default -> teammate.selectedClass();
         };
         float width = mc.font.width(text);
-        int color = switch (teammate.selectedClass()) {
-            case "Healer" -> this.healColor.value().argb;
-            case "Mage" -> this.mageColor.value().argb;
-            case "Berserk" -> this.bersColor.value().argb;
-            case "Archer" -> this.archColor.value().argb;
-            case "Tank" -> this.tankColor.value().argb;
-            default -> 0xffffff;
-        };
+        int color = ClassColors.getForClass(teammate.selectedClass()).orElse(RenderColor.WHITE).argb();
         FormattedCharSequence orderedText = Component.literal(text).getVisualOrderText();
         Matrix3x2fStack matrices = context.pose();
         matrices.pushMatrix();

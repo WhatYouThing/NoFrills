@@ -9,26 +9,27 @@ import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import nofrills.hud.clickgui.Settings;
+import nofrills.hud.InnerSettingsScreen;
 import nofrills.hud.clickgui.components.FlatSlider;
 import nofrills.hud.clickgui.components.PlainLabel;
-import nofrills.misc.MutableReference;
+import nofrills.hud.clickgui.settings.*;
 import nofrills.misc.RenderColor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static nofrills.Main.mc;
 
-public class InventoryButtonSettings extends Settings {
+public class InventoryButtonSettingsScreen extends InnerSettingsScreen {
 
-    public InventoryButtonSettings(List<FlowLayout> settings) {
-        super(settings);
+    public InventoryButtonSettingsScreen(List<FlowLayout> settings, Screen previous) {
+        super(settings, previous);
     }
 
-    public static InventoryButtonSettings of(InventoryButtonWidget widget) {
+    public static InventoryButtonSettingsScreen of(InventoryButtonWidget widget, Screen previous) {
         JsonObject buttonObject = widget.buttonObject;
         List<FlowLayout> list = new ArrayList<>();
         list.add(buildUniformSetting(buttonObject));
@@ -40,12 +41,14 @@ public class InventoryButtonSettings extends Settings {
         list.add(buildCustomModelSetting(buttonObject));
         list.add(buildTexturesSetting(buttonObject));
         list.add(buildGlintSetting(buttonObject));
+        list.add(buildInventoryOnlySetting(buttonObject));
+        list.add(buildSnapPositionSetting(buttonObject));
         list.add(buildStyleSetting(buttonObject, widget));
         list.add(buildBackgroundColorSetting(buttonObject, widget));
         list.add(buildBorderColorSetting(buttonObject, widget));
         list.add(buildBorderHoverColorSetting(buttonObject, widget));
-        list.add(buildManageSetting(buttonObject));
-        InventoryButtonSettings buttonSettings = new InventoryButtonSettings(list);
+        list.add(buildManageSetting(buttonObject, previous));
+        InventoryButtonSettingsScreen buttonSettings = new InventoryButtonSettingsScreen(list, previous);
         String command = buttonObject.get("command").getAsString();
         buttonSettings.setTitle(Component.literal("Inventory Button: " + (command.isEmpty() ? "Blank" : command)));
         return buttonSettings;
@@ -62,8 +65,8 @@ public class InventoryButtonSettings extends Settings {
     }
 
     protected static List<FlowLayout> buildScaleSettings(JsonObject buttonObject) {
-        MutableReference<FlowLayout> layoutX = new MutableReference<>(null);
-        MutableReference<FlowLayout> layoutY = new MutableReference<>(null);
+        AtomicReference<FlowLayout> layoutX = new AtomicReference<>(null);
+        AtomicReference<FlowLayout> layoutY = new AtomicReference<>(null);
         layoutX.set(new SliderDouble(
                 "Scale X",
                 0.5,
@@ -186,6 +189,26 @@ public class InventoryButtonSettings extends Settings {
         );
     }
 
+    protected static FlowLayout buildInventoryOnlySetting(JsonObject buttonObject) {
+        return new Toggle(
+                "Inventory Only",
+                buttonObject.get("inventoryOnly").getAsBoolean(),
+                false,
+                "Hides this inventory button outside of the player inventory screen.",
+                b -> buttonObject.addProperty("inventoryOnly", b)
+        );
+    }
+
+    protected static FlowLayout buildSnapPositionSetting(JsonObject buttonObject) {
+        return new Toggle(
+                "Snap Position",
+                buttonObject.get("snapPosition").getAsBoolean(),
+                true,
+                "Prevents this button from appearing on top of GUIs by snapping it to the top/bottom of the GUI when needed.",
+                b -> buttonObject.addProperty("snapPosition", b)
+        );
+    }
+
     protected static FlowLayout buildStyleSetting(JsonObject buttonObject, InventoryButtonWidget widget) {
         return new EnumToggle<>(
                 "Style",
@@ -201,9 +224,9 @@ public class InventoryButtonSettings extends Settings {
         return new ColorPicker(
                 "Background Color",
                 widget.buttonColorBackground,
-                RenderColor.GRAY.withAlpha(0.33f),
+                RenderColor.NF_BLUE.withAlpha(0.25f),
                 "The background color of this button. Only applies with the \"Color\" style.",
-                c -> buttonObject.addProperty("colorBackground", c.getArgb())
+                c -> buttonObject.addProperty("colorBackground", c.argb())
         );
     }
 
@@ -213,7 +236,7 @@ public class InventoryButtonSettings extends Settings {
                 widget.buttonColorBorder,
                 RenderColor.NF_BLUE,
                 "The border color of this button. Only applies with the \"Color\" style.",
-                c -> buttonObject.addProperty("colorBorder", c.getArgb())
+                c -> buttonObject.addProperty("colorBorder", c.argb())
         );
     }
 
@@ -223,19 +246,14 @@ public class InventoryButtonSettings extends Settings {
                 widget.buttonColorBorderHover,
                 RenderColor.WHITE,
                 "The border color of this button while hovered over. Only applies with the \"Color\" style.",
-                c -> buttonObject.addProperty("colorBorderHover", c.getArgb())
+                c -> buttonObject.addProperty("colorBorderHover", c.argb())
         );
     }
 
-    protected static FlowLayout buildManageSetting(JsonObject buttonObject) {
+    protected static FlowLayout buildManageSetting(JsonObject buttonObject, Screen previous) {
         return new BigButton("Delete Button", _ -> {
             InventoryButtons.data.value().get("buttons").getAsJsonArray().remove(buttonObject);
-            mc.setScreen(new InventoryScreen(mc.player));
+            mc.gui.setScreen(previous);
         });
-    }
-
-    @Override
-    public void onClose() {
-        mc.setScreen(new InventoryScreen(mc.player));
     }
 }

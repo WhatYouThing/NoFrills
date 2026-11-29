@@ -1,27 +1,24 @@
 package nofrills.misc;
 
 import com.google.common.base.Splitter;
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.Sets;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.google.gson.*;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.minecraft.MinecraftProfileTextures;
 import com.mojang.authlib.minecraft.MinecraftSessionService;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.LerpingBossEvent;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.chat.GuiMessageSource;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag;
@@ -30,10 +27,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.ClickEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.*;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
@@ -60,14 +55,23 @@ import net.minecraft.world.level.entity.LevelEntityGetterAdapter;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import nofrills.events.InputEvent;
+import nofrills.config.SettingSound;
+import nofrills.config.SettingTitle;
+import nofrills.hud.HudManager;
 import nofrills.mixin.AbstractContainerScreenAccessor;
 import nofrills.mixin.BossHealthOverlayAccessor;
 import nofrills.mixin.PlayerTabOverlayAccessor;
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.tuple.Pair;
+import org.intellij.lang.annotations.Language;
+import org.intellij.lang.annotations.MagicConstant;
+import org.jetbrains.annotations.NonNls;
+import org.jspecify.annotations.NonNull;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -76,17 +80,26 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.text.DateFormat;
 import java.text.DecimalFormat;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import static net.minecraft.locale.Language.DEFAULT_INSTANCE;
 import static nofrills.Main.*;
 
 public class Utils {
     public static final GuiMessageTag noFrillsIndicator = new GuiMessageTag(0x5ca0bf, null, Component.nullToEmpty("Message from NoFrills mod."), "NoFrills Mod");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Supplier<ModContainer> modContainer = () -> FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow();
+    private static final Cache<String, Pattern> patternCache = CacheBuilder.newBuilder()
+            .expireAfterAccess(Duration.ofHours(1))
+            .maximumSize(1000L)
+            .build();
     private static final HashSet<String> lootIslands = Sets.newHashSet(
             "Catacombs",
             "Kuudra",
@@ -94,14 +107,30 @@ public class Utils {
             "Crimson Isle"
     );
 
+    public static void showTitle(MutableComponent title, MutableComponent subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks, boolean vanilla) {
+        if (vanilla) {
+            mc.gui.hud.setTitle(title);
+            mc.gui.hud.setSubtitle(subtitle);
+            mc.gui.hud.setTimes(fadeInTicks, stayTicks, fadeOutTicks);
+        } else {
+            HudManager.setCustomTitle(title, stayTicks);
+        }
+    }
+
+    public static void showTitle(String title, String subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks, boolean vanilla) {
+        showTitle(ofUserFormatted(title), ofUserFormatted(subtitle), fadeInTicks, stayTicks, fadeOutTicks, vanilla);
+    }
+
     public static void showTitle(MutableComponent title, MutableComponent subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks) {
-        mc.gui.setTitle(title);
-        mc.gui.setSubtitle(subtitle);
-        mc.gui.setTimes(fadeInTicks, stayTicks, fadeOutTicks);
+        showTitle(title, subtitle, fadeInTicks, stayTicks, fadeOutTicks, true);
     }
 
     public static void showTitle(String title, String subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks) {
-        showTitle(Component.literal(title), Component.literal(subtitle), fadeInTicks, stayTicks, fadeOutTicks);
+        showTitle(title, subtitle, fadeInTicks, stayTicks, fadeOutTicks, true);
+    }
+
+    public static void showTitle(SettingTitle setting) {
+        showTitle(ofUserFormatted(setting.title().value()), Component.empty(), setting.fadeIn().value(), setting.stay().value(), setting.fadeOut().value(), setting.vanilla().value());
     }
 
     public static boolean isNearlyEqual(double a, double b, double eps) {
@@ -116,6 +145,19 @@ public class Utils {
         return isNearlyEqual(a, b, 1e-5);
     }
 
+    /**
+     * @return the number closest to the provided value.
+     */
+    public static double getClosest(double value, double a, double b) {
+        double diffA = difference(value, a);
+        double diffB = difference(value, b);
+        if (diffA <= diffB) {
+            return a;
+        } else {
+            return b;
+        }
+    }
+
     public static void playSound(SoundEvent event, float volume, float pitch) {
         mc.getSoundManager().play(SimpleSoundInstance.forUI(event, pitch, volume));
     }
@@ -125,11 +167,16 @@ public class Utils {
     }
 
     public static void playSound(String event, float volume, float pitch) {
+        if (event.isBlank()) return;
         playSound(SoundEvent.createVariableRangeEvent(Identifier.parse(event)), volume, pitch);
     }
 
+    public static void playSound(SettingSound setting) {
+        playSound(setting.sound().value(), setting.volume().valueFloat(), setting.pitch().valueFloat());
+    }
+
     public static void sendMessage(String message) {
-        if (mc.player != null && !message.isEmpty()) {
+        if (mc.player != null && !message.trim().isEmpty()) {
             if (message.startsWith("/")) {
                 mc.player.connection.sendCommand(message.substring(1));
             } else {
@@ -141,11 +188,11 @@ public class Utils {
     public static void refillItem(String refill_query, int amount) {
         int total = 0;
         Inventory inv = mc.player.getInventory();
-        String query = refill_query.replaceAll("_", " ");
+        String query = refill_query.replace("_", " ");
         for (int i = 0; i <= 35; i++) {
             ItemStack stack = inv.getItem(i);
             if (stack.isEmpty()) continue;
-            String id = getSkyblockId(stack).replaceAll("_", " ");
+            String id = getSkyblockId(stack).replace("_", " ");
             String name = toPlain(stack.getHoverName());
             if (query.equalsIgnoreCase(id) || query.equalsIgnoreCase(name)) {
                 total += stack.getCount();
@@ -157,11 +204,11 @@ public class Utils {
     }
 
     public static MutableComponent getTag() {
-        return Component.literal("[NoFrills] ").withColor(RenderColor.NF_BLUE.getHex());
+        return Component.literal("[NoFrills] ").withColor(RenderColor.NF_BLUE.hex());
     }
 
     public static MutableComponent getShortTag() {
-        return Component.literal("[NF] ").withColor(RenderColor.NF_BLUE.getHex());
+        return Component.literal("[NF] ").withColor(RenderColor.NF_BLUE.hex());
     }
 
     public static void info(String message) {
@@ -182,7 +229,7 @@ public class Utils {
         if (message.getStyle().getColor() == null) {
             message.withColor(0xffffff);
         }
-        mc.gui.getChat().addMessage(getTag().append(message), null, GuiMessageSource.SYSTEM_CLIENT, noFrillsIndicator);
+        mc.execute(() -> mc.gui.hud.getChat().addMessage(getTag().append(message), null, GuiMessageSource.SYSTEM_CLIENT, noFrillsIndicator));
     }
 
     public static void infoFormat(String message, Object... values) {
@@ -192,7 +239,6 @@ public class Utils {
     public static String getCoordsFormatted(String format) {
         BlockPos pos = mc.player.blockPosition();
         return format(format, pos.getX(), pos.getY(), pos.getZ());
-
     }
 
     public static boolean isInZone(String zone, boolean containsCheck) {
@@ -318,13 +364,9 @@ public class Utils {
     }
 
     public static List<Entity> getOtherEntities(Entity except, AABB box, Predicate<? super Entity> filter) {
-        List<Entity> entities = new ArrayList<>();
-        for (Entity ent : getEntities()) {
-            if (ent != null && ent != except && (filter == null || filter.test(ent)) && ent.getBoundingBox().intersects(box)) {
-                entities.add(ent);
-            }
-        }
-        return entities;
+        return getEntities().stream()
+                .filter(e -> e != null && e != except && (filter == null || filter.test(e)) && e.getBoundingBox().intersects(box))
+                .toList();
     }
 
     public static List<Entity> getOtherEntities(Entity from, double distX, double distY, double distZ, Predicate<? super Entity> filter) {
@@ -335,26 +377,17 @@ public class Utils {
         return getOtherEntities(from, AABB.ofSize(from.position(), dist, dist, dist), filter);
     }
 
-    public static boolean matchesKey(KeyMapping binding, KeyEvent keyInput, MouseButtonInfo mouseInput) {
-        return (keyInput != null && binding.matches(keyInput)) || (mouseInput != null && binding.matchesMouse(new MouseButtonEvent(0, 0, mouseInput)));
-    }
-
-    public static boolean matchesKey(KeyMapping binding, InputEvent event) {
-        return matchesKey(binding, event.keyInput, event.mouseInput);
-    }
-
-    public static boolean matchesKey(KeyMapping binding, KeyEvent keyInput) {
-        return matchesKey(binding, keyInput, null);
-    }
-
-    public static boolean matchesKey(KeyMapping binding, MouseButtonInfo mouseInput) {
-        return matchesKey(binding, null, mouseInput);
+    public static InputConstants.Key getInputKey(String name) {
+        try {
+            return InputConstants.getKey(name);
+        } catch (Exception _) {
+            return InputConstants.UNKNOWN;
+        }
     }
 
     public static void sendPingPacket() {
-        ClientPacketListener handler = mc.getConnection();
-        if (handler != null) {
-            handler.send(new ServerboundPingRequestPacket(Util.getMillis()));
+        if (mc.getConnection() != null) {
+            mc.getConnection().send(new ServerboundPingRequestPacket(Util.getMillis()));
         }
     }
 
@@ -480,7 +513,7 @@ public class Utils {
             case "Shiny Necron's Handle" -> "NECRON_HANDLE";
             case "Dusty Travel Scroll to the Kuudra Skull" -> "NETHER_FORTRESS_BOSS_TRAVEL_SCROLL";
             case "Hellstorm Wand" -> "HELLSTORM_STAFF";
-            default -> toID(name.replaceAll(Symbols.dungeonStar, "").trim());
+            default -> toID(name.replace(Symbols.dungeonStar, "").trim());
         };
     }
 
@@ -540,12 +573,24 @@ public class Utils {
         return id;
     }
 
+    public static Pattern pattern(@Language("RegExp") @NonNls @NonNull String regex, @MagicConstant(flagsFromClass = Pattern.class) int flags) {
+        try {
+            return patternCache.get(regex + flags, () -> Pattern.compile(regex, flags));
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public static Pattern pattern(@Language("RegExp") @NonNls @NonNull String regex) {
+        return pattern(regex, 0);
+    }
+
     public static boolean hasItemQuantity(String name) {
-        return Pattern.matches(".* x[0-9]*", name);
+        return pattern(".* x[0-9]*").matcher(name).matches();
     }
 
     public static boolean isPaginatedMenu(String title, String match) {
-        return match.equals(title) || Pattern.matches("(.*/.*) " + match, title);
+        return pattern("(?:|\\([0-9]*/[0-9]*\\) )" + match).matcher(title).matches();
     }
 
     public static GameProfile getTextures(ItemStack stack) {
@@ -612,7 +657,7 @@ public class Utils {
 
     public static ResolvableProfile toResolvableProfile(String texturePayload) {
         Multimap<String, Property> properties = ImmutableMultimap.of("textures", new Property("textures", texturePayload));
-        GameProfile gameProfile = new GameProfile(UUID.randomUUID(), "", new PropertyMap(properties));
+        GameProfile gameProfile = new GameProfile(UUID.nameUUIDFromBytes(texturePayload.getBytes()), "", new PropertyMap(properties));
         return ResolvableProfile.createResolved(gameProfile);
     }
 
@@ -687,7 +732,7 @@ public class Utils {
      * @param replaceUnderscores if true, automatically replace all underscores with spaces
      */
     public static String uppercaseFirst(String text, boolean replaceUnderscores) {
-        return Arrays.stream(replaceUnderscores ? text.replaceAll("_", " ").split("\\s") : text.split("\\s"))
+        return Arrays.stream(replaceUnderscores ? text.replace("_", " ").split("\\s") : text.split("\\s"))
                 .map(word -> Character.toTitleCase(word.charAt(0)) + word.substring(1))
                 .collect(Collectors.joining(" ")).trim();
     }
@@ -716,6 +761,20 @@ public class Utils {
         atomicWrite(path, GSON.toJson(content));
     }
 
+    public static JsonArray toJsonArray(List<String> list) {
+        JsonArray array = new JsonArray();
+        array.asList().addAll(list.stream().map(JsonPrimitive::new).toList());
+        return array;
+    }
+
+    public static ModContainer getModContainer() {
+        return modContainer.get();
+    }
+
+    public static String getModVersion() {
+        return getModContainer().getMetadata().getVersion().getFriendlyString();
+    }
+
     private static int getVersionNumber(String version) {
         String[] numbers = version.split("\\.");
         if (numbers.length >= 3) {
@@ -727,7 +786,7 @@ public class Utils {
     public static void checkUpdate(boolean notifyIfMatch) {
         Thread.startVirtualThread(() -> {
             try {
-                String version = FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow().getMetadata().getVersion().getFriendlyString();
+                String version = modContainer.get().getMetadata().getVersion().getFriendlyString();
                 InputStream connection = URI.create("https://raw.githubusercontent.com/WhatYouThing/NoFrills/refs/heads/main/gradle.properties").toURL().openStream();
                 for (String line : IOUtils.toString(connection, StandardCharsets.UTF_8).split("\n")) {
                     if (line.startsWith("mod_version=")) {
@@ -746,6 +805,14 @@ public class Utils {
                 LOGGER.error("NoFrills update check failed.", exception);
             }
         });
+    }
+
+    public static HashSet<String> getElectionPerks() {
+        HashSet<String> perks = new HashSet<>(NoFrillsAPI.electionPerks);
+        if (SkyblockData.getPerkpocalypsePerks().areActive()) {
+            perks.addAll(SkyblockData.getPerkpocalypsePerks().perks);
+        }
+        return perks;
     }
 
     /**
@@ -793,21 +860,13 @@ public class Utils {
     }
 
     /**
-     * Tries to find the entity that the provided Armor Stand belongs to, based on horizontal distance.
+     * Tries to find the entity that the provided Armor Stand belongs to based on entity ID.
      */
-    public static Entity findNametagOwner(Entity armorStand, List<Entity> otherEntities) {
-        Entity entity = null;
-        float lowestDist = 2.0f;
-        double maxY = armorStand.position().y();
-        for (Entity ent : otherEntities) {
-            if (ent instanceof ArmorStand) continue;
-            float dist = horizontalDistance(ent.position(), armorStand.position());
-            if (ent.position().y() < maxY && dist < lowestDist) {
-                entity = ent;
-                lowestDist = dist;
-            }
-        }
-        return entity;
+    public static Entity getNameTagOwner(Entity armorStand, List<Entity> otherEntities) {
+        return otherEntities.stream()
+                .filter(e -> !(e instanceof ArmorStand))
+                .min(Comparator.comparingInt(e -> Utils.difference(e.getId(), armorStand.getId())))
+                .orElse(null);
     }
 
     public static List<String> getTabListLines() {
@@ -819,7 +878,7 @@ public class Utils {
      */
     public static List<String> getFooterLines() {
         List<String> list = new ArrayList<>();
-        Component footer = ((PlayerTabOverlayAccessor) mc.gui.getTabList()).getFooter();
+        Component footer = ((PlayerTabOverlayAccessor) mc.gui.hud.getTabList()).getFooter();
         if (footer != null) {
             String[] lines = footer.getString().split("\n");
             for (String line : lines) {
@@ -833,7 +892,7 @@ public class Utils {
     }
 
     public static List<LerpingBossEvent> getBossBars() {
-        return ((BossHealthOverlayAccessor) mc.gui.getBossOverlay()).getEvents().values().stream().toList();
+        return ((BossHealthOverlayAccessor) mc.gui.hud.getBossOverlay()).getEvents().values().stream().toList();
     }
 
     /**
@@ -868,7 +927,7 @@ public class Utils {
     }
 
     public static Slot getFocusedSlot() {
-        return mc.screen != null ? ((AbstractContainerScreenAccessor) mc.screen).getHoveredSlot() : null;
+        return mc.gui.screen() instanceof AbstractContainerScreen<?> container ? ((AbstractContainerScreenAccessor) container).getHoveredSlot() : null;
     }
 
     private static int romanToInt(Character roman) {
@@ -939,11 +998,11 @@ public class Utils {
     }
 
     public static String toID(String string) {
-        return toUpper(string.replace("'s", "").replaceAll(" ", "_"));
+        return toUpper(string.replace("'s", "").replace(" ", "_"));
     }
 
     public static String toPlain(String string) {
-        return string.replaceAll("(?i)§[0-9A-Z]", "");
+        return pattern("(?i)§[0-9A-Z]").matcher(string).replaceAll("");
     }
 
     public static <T extends Enum<?>> T toEnumConstant(String value, T[] constants, T fallback) {
@@ -960,6 +1019,9 @@ public class Utils {
      */
     public static String toPlain(Component text) {
         if (text != null) {
+            if (text.getContents() instanceof TranslatableContents translatable) {
+                return DEFAULT_INSTANCE.getOrDefault(translatable.getKey());
+            }
             return toPlain(text.getString());
         }
         return "";
@@ -967,7 +1029,7 @@ public class Utils {
 
     public static String toPlain(FormattedCharSequence ordered) {
         StringBuilder builder = new StringBuilder();
-        ordered.accept((index, style, codePoint) -> {
+        ordered.accept((_, _, codePoint) -> {
             builder.appendCodePoint(codePoint);
             return true;
         });
@@ -993,6 +1055,10 @@ public class Utils {
         return text.copy();
     }
 
+    public static MutableComponent ofUserFormatted(String text) {
+        return Component.literal(pattern("&").matcher(text).replaceAll(Symbols.format));
+    }
+
     public static Optional<Style> getStyle(Component text, Predicate<String> predicate) {
         return text.visit((textStyle, textString) -> {
             if (predicate.test(textString)) {
@@ -1002,8 +1068,31 @@ public class Utils {
         }, Style.EMPTY);
     }
 
+    public static List<Pair<Style, String>> getStyles(FormattedCharSequence text) {
+        List<Pair<Style, String>> list = new ArrayList<>();
+        AtomicReference<StringBuilder> currentBuilder = new AtomicReference<>(new StringBuilder());
+        AtomicReference<Style> currentStyle = new AtomicReference<>();
+        text.accept((_, style, codePoint) -> {
+            if (currentStyle.get() == null) {
+                currentStyle.set(style);
+            }
+            if (currentStyle.get() != style) {
+                list.add(Pair.of(currentStyle.get(), currentBuilder.get().toString()));
+                currentBuilder.set(new StringBuilder());
+                currentStyle.set(style);
+            }
+            currentBuilder.get().appendCodePoint(codePoint);
+            return true;
+        });
+        if (!currentBuilder.get().isEmpty()) {
+            list.add(Pair.of(currentStyle.get(), currentBuilder.get().toString()));
+        }
+        return list;
+    }
+
     public static boolean hasColor(Style style, ChatFormatting color) {
-        return color.getColor() != null && hasColor(style, color.getColor());
+        TextColor textColor = TextColor.fromLegacyFormat(color);
+        return textColor != null && hasColor(style, textColor.getValue());
     }
 
     public static boolean hasColor(Style style, int hex) {
@@ -1063,6 +1152,14 @@ public class Utils {
         return Math.abs(Math.abs(first) - Math.abs(second));
     }
 
+    public static double difference(double first, double second) {
+        return Math.abs(Math.abs(first) - Math.abs(second));
+    }
+
+    public static double roundDecimal(double value) {
+        return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_EVEN).doubleValue();
+    }
+
     /**
      * Formats the string by replacing each set of curly brackets "{}" with one of the values in order, similarly to Rust's format macro.
      */
@@ -1077,6 +1174,24 @@ public class Utils {
             index++;
         }
         return builder.toString();
+    }
+
+    public static MutableComponent formatText(String string, Object... values) {
+        MutableComponent text = Component.empty();
+        int index = 0;
+        for (String section : Splitter.on("{}").split(string)) {
+            text.append(section);
+            if (index < values.length) {
+                Object value = values[index];
+                if (value instanceof Component component) {
+                    text.append(component);
+                } else {
+                    text.append(Component.literal(value.toString()));
+                }
+            }
+            index++;
+        }
+        return text;
     }
 
     public static String formatDecimal(double number) {
@@ -1125,9 +1240,9 @@ public class Utils {
         }
         StringBuilder builder = new StringBuilder();
         long current = ticks;
-        String[] units = new String[]{"h", "m", "s"};
-        int[] durations = new int[]{72000, 1200, 20};
-        for (int i = 0; i <= 2; i++) {
+        String[] units = new String[]{"d", "h", "m", "s"};
+        int[] durations = new int[]{1728000, 72000, 1200, 20};
+        for (int i = 0; i < units.length; i++) {
             int amount = 0;
             while (current >= durations[i]) {
                 amount++;
@@ -1144,30 +1259,28 @@ public class Utils {
         return ticksToTime(ms / 50);
     }
 
-    public static String getPercentageColor(double percentage, boolean inverse) {
-        if (percentage > 0.66) {
-            return inverse ? ChatFormatting.GREEN.toString() : ChatFormatting.RED.toString();
+    public static RenderColor getPercentageColor(double percentage, boolean greenToRed) {
+        float value = (float) Math.clamp(percentage, 0.0, 1.0);
+        if (greenToRed) {
+            return RenderColor.WHITE.scaled(2.0f - value * 2.0f, value * 2.0f, 0.0f);
         }
-        if (percentage > 0.33) {
-            return ChatFormatting.GOLD.toString();
-        }
-        return inverse ? ChatFormatting.RED.toString() : ChatFormatting.GREEN.toString();
+        return RenderColor.WHITE.scaled(value * 2.0f, 2.0f - value * 2.0f, 0.0f);
     }
 
-    public static String getPercentageColor(float percentage, boolean inverse) {
-        return getPercentageColor((double) percentage, inverse);
+    public static RenderColor getPercentageColor(float percentage, boolean greenToRed) {
+        return getPercentageColor((double) percentage, greenToRed);
     }
 
-    public static String getPercentageColor(double percentage) {
+    public static RenderColor getPercentageColor(double percentage) {
         return getPercentageColor(percentage, false);
     }
 
-    public static String getPercentageColor(float percentage) {
+    public static RenderColor getPercentageColor(float percentage) {
         return getPercentageColor((double) percentage, false);
     }
 
     public static void setScreen(Screen screen) {
-        mc.schedule(() -> mc.setScreen(screen));
+        mc.execute(() -> mc.gui.setScreen(screen));
     }
 
     public static void click(int containerId, int slotId, int button, ContainerInput containerInput) {

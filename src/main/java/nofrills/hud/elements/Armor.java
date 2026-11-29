@@ -10,15 +10,15 @@ import net.minecraft.world.item.Items;
 import nofrills.config.Feature;
 import nofrills.config.SettingEnum;
 import nofrills.hud.HudElement;
-import nofrills.hud.TickableHudElement;
-import nofrills.hud.clickgui.Settings;
+import nofrills.hud.ListeningHudElement;
+import nofrills.hud.clickgui.settings.EnumToggle;
 import nofrills.misc.Utils;
 
 import java.util.List;
 
 import static nofrills.Main.mc;
 
-public final class Armor extends HudElement implements TickableHudElement {
+public final class Armor extends HudElement implements ListeningHudElement {
     public final SettingEnum<Alignment> align = new SettingEnum<>(Alignment.Horizontal, Alignment.class, "align", instance.key());
     private FlowLayout content;
     private Alignment lastAlign;
@@ -30,10 +30,9 @@ public final class Armor extends HudElement implements TickableHudElement {
         this.layout.alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
         this.layout.child(this.content);
         this.options = this.getBaseSettings(List.of(
-                new Settings.EnumToggle<>("Alignment", align, "The alignment direction of the element.")
+                new EnumToggle<>("Alignment", align, "The alignment direction of the element.")
         ));
         this.setDesc("Displays your current armor set.");
-        this.setCategory(Category.Info);
     }
 
     @Override

@@ -2,34 +2,30 @@ package nofrills.features.dungeons;
 
 import meteordevelopment.orbit.EventHandler;
 import nofrills.config.Feature;
+import nofrills.config.SettingBool;
 import nofrills.config.SettingString;
 import nofrills.events.ChatMsgEvent;
 import nofrills.events.EventListener;
+import nofrills.misc.DungeonUtil;
 import nofrills.misc.Utils;
 
 @EventListener
-public class ShardScoreMessage {
-    public static final Feature instance = new Feature("shardScoreMessage");
+public class BonusScoreMessage {
+    public static final Feature instance = new Feature("bonusScoreMessage");
 
+    public static final SettingBool sendPrince = new SettingBool(false, "sendPrince", instance);
     public static final SettingString msgPrince = new SettingString("/pc Prince Killed!", "msgPrince", instance);
+    public static final SettingBool sendBat = new SettingBool(false, "sendBat", instance);
     public static final SettingString msgBat = new SettingString("/pc Bat Killed!", "msgBat", instance);
 
     @EventHandler
     private static void onMsg(ChatMsgEvent event) {
-        if (event.messagePlain.equals("A Prince falls. +1 Bonus Score") && Utils.isInDungeons()) {
-            if (instance.isActive()) {
+        if (instance.isActive() && Utils.isInDungeons()) {
+            if (sendPrince.value() && DungeonUtil.isPrinceScoreMessage(event.msg())) {
                 Utils.sendMessage(msgPrince.value());
             }
-            if (ScoreCalculator.instance.isActive()) {
-                ScoreCalculator.setPrinceKilled();
-            }
-        }
-        if (event.messagePlain.equals("A Bat has been slain. +1 Bonus Score") && Utils.isInDungeons()) {
-            if (instance.isActive()) {
+            if (sendBat.value() && DungeonUtil.isBatScoreMessage(event.msg())) {
                 Utils.sendMessage(msgBat.value());
-            }
-            if (ScoreCalculator.instance.isActive()) {
-                ScoreCalculator.setBatKilled();
             }
         }
     }

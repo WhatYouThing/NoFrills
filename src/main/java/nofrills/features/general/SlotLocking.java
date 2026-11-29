@@ -3,10 +3,12 @@ package nofrills.features.general;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.mojang.blaze3d.platform.InputConstants;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.EventPriority;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
@@ -20,7 +22,6 @@ import nofrills.events.ScreenRenderEvent;
 import nofrills.events.SlotClickEvent;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -31,7 +32,7 @@ public class SlotLocking {
     public static final Feature instance = new Feature("slotLocking");
 
     public static final SettingJson data = new SettingJson(new JsonObject(), "data", instance);
-    public static final SettingKeybind keybind = new SettingKeybind(GLFW.GLFW_KEY_UNKNOWN, "keybind", instance);
+    public static final SettingKeybind keybind = new SettingKeybind(InputConstants.UNKNOWN, "keybind", instance);
     public static final SettingBool overlay = new SettingBool(true, "overlay", instance);
     public static final SettingColor color = new SettingColor(RenderColor.fromFormat(ChatFormatting.YELLOW).withAlpha(0.33f), "color", instance);
 
@@ -45,12 +46,12 @@ public class SlotLocking {
 
     @EventHandler
     private static void onInput(InputEvent event) {
-        if (instance.isActive() && mc.screen instanceof AbstractContainerScreen<?> container && keybind.isKey(event.key)) {
+        if (instance.isActive() && mc.gui.screen() instanceof AbstractContainerScreen<?> container && event.isKey(keybind)) {
             Slot focused = Utils.getFocusedSlot();
             List<Slot> inventorySlots = getInventorySlots(container.getMenu());
             if (focused == null || !inventorySlots.contains(focused)) return;
             int slotIndex = inventorySlots.indexOf(focused) + getFirstSlotOffset(inventorySlots);
-            if (event.action == GLFW.GLFW_PRESS) {
+            if (event.action == InputConstants.PRESS) {
                 data.edit(obj -> {
                     if (!obj.has("slots")) {
                         obj.add("slots", new JsonArray());
@@ -71,7 +72,7 @@ public class SlotLocking {
 
     @EventHandler
     private static void onRender(ScreenRenderEvent.After event) {
-        if (instance.isActive() && overlay.value() && mc.screen instanceof AbstractContainerScreen<?>) {
+        if (instance.isActive() && overlay.value() && mc.gui.screen() instanceof AbstractContainerScreen<?>) {
             if (!data.value().has("slots")) return;
             List<Slot> inventorySlots = getInventorySlots(event.handler);
             int offset = getFirstSlotOffset(inventorySlots);
@@ -86,7 +87,8 @@ public class SlotLocking {
 
     @EventHandler(priority = EventPriority.LOW)
     private static void onClickSlot(SlotClickEvent event) {
-        if (instance.isActive() && mc.screen instanceof AbstractContainerScreen<?> && !event.actionType.equals(ContainerInput.CLONE)) {
+        if (instance.isActive() && mc.gui.screen() instanceof AbstractContainerScreen<?>) {
+            if (event.actionType.equals(ContainerInput.CLONE) && mc.gui.screen() instanceof InventoryScreen) return;
             if (!data.value().has("slots")) return;
             List<Slot> inventorySlots = getInventorySlots(event.handler);
             if (event.slot == null || event.slot.getItem().isEmpty() || !inventorySlots.contains(event.slot)) return;

@@ -8,6 +8,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import nofrills.config.Config;
@@ -16,6 +17,7 @@ import nofrills.features.general.partycommands.PartyCommands;
 import nofrills.features.hunting.ShardTracker;
 import nofrills.features.misc.AutoRequeue;
 import nofrills.features.misc.BlockList;
+import nofrills.features.tweaks.LegacyTextures;
 import nofrills.hud.HudEditorScreen;
 import nofrills.hud.clickgui.ClickGui;
 import nofrills.misc.DebugStuff;
@@ -43,7 +45,7 @@ public class NoFrillsCommand {
                 Utils.info("§aLoaded latest settings from the configuration file.");
                 return SINGLE_SUCCESS;
             })).then(literal("save").executes(context -> {
-                Config.saveBlocking();
+                Config.save();
                 Utils.info("§aSaved your current settings to the configuration file.");
                 return SINGLE_SUCCESS;
             }))),
@@ -89,7 +91,7 @@ public class NoFrillsCommand {
                     for (JsonElement player : PartyCommands.lists.value().get("whitelist").getAsJsonArray()) {
                         players.append(player.getAsString()).append(" ");
                     }
-                    Utils.infoFormat("§aList of all whitelisted players: §7{}", players.toString().trim().replaceAll(" ", ", "));
+                    Utils.infoFormat("§aList of all whitelisted players: §7{}", players.toString().trim().replace(" ", ", "));
                 }
                 return SINGLE_SUCCESS;
             })).then(literal("clear").executes(context -> {
@@ -139,7 +141,7 @@ public class NoFrillsCommand {
                     for (JsonElement player : PartyCommands.lists.value().get("blacklist").getAsJsonArray()) {
                         players.append(player.getAsString()).append(" ");
                     }
-                    Utils.infoFormat("§aList of all blacklisted players: §7{}", players.toString().trim().replaceAll(" ", ", "));
+                    Utils.infoFormat("§aList of all blacklisted players: §7{}", players.toString().trim().replace(" ", ", "));
                 }
                 return SINGLE_SUCCESS;
             })).then(literal("clear").executes(context -> {
@@ -261,6 +263,9 @@ public class NoFrillsCommand {
             })).then(literal("dumpScoreboard").executes(context -> {
                 DebugStuff.dumpScoreboard();
                 return SINGLE_SUCCESS;
+            })).then(literal("printVersion").executes(context -> {
+                Utils.infoFormat("mc: {}, mod: {}", SharedConstants.getCurrentVersion().name(), Utils.getModContainer().getMetadata().getVersion().getFriendlyString());
+                return SINGLE_SUCCESS;
             }))),
             new ModCommand("shardTracker", "Commands for managing the Shard Tracker feature.", literal("shardTracker").executes(context -> {
                 Utils.info("§f§lImporting shards§7: Click \"Copy Tree\" on the SkyShards calculator, choose the NoFrills format in the pop-up, and click the Import Shard List button on the Shard Tracker settings screen.\n\n§f§lTracking shards§7: Make sure to enable the Shard Tracker feature, and the Shard Tracker element in the NoFrills HUD editor. When enabled, the feature will track the obtained quantity of each shard that you are tracking.");
@@ -342,9 +347,9 @@ public class NoFrillsCommand {
                 return SINGLE_SUCCESS;
             }))).then(literal("find").executes(context -> {
                 return SINGLE_SUCCESS;
-            }).then(argument("playerName", StringArgumentType.word()).executes(context -> {
-                String name = StringArgumentType.getString(context, "playerName");
-                List<JsonObject> results = BlockList.searchPlayer(name);
+            }).then(argument("query", StringArgumentType.word()).executes(context -> {
+                String query = StringArgumentType.getString(context, "query");
+                List<JsonObject> results = BlockList.searchPlayers(Utils.toLower(query));
                 if (!results.isEmpty()) {
                     MutableComponent message = Component.literal(Utils.format("§aFound {} result(s) in Block List: §f", results.size()));
                     for (int i = 0; i < results.size(); i++) {
@@ -375,6 +380,12 @@ public class NoFrillsCommand {
             })).then(literal("unpause").executes(context -> {
                 AutoRequeue.paused = false;
                 Utils.info("§aAuto Requeue unpaused.");
+                return SINGLE_SUCCESS;
+            }))),
+            new ModCommand("legacyTextures", "Commands for managing the Legacy Textures feature.", literal("legacyTextures").executes(context -> {
+                return SINGLE_SUCCESS;
+            }).then(literal("whitelistItem").executes(context -> {
+                LegacyTextures.whitelistHeldItem();
                 return SINGLE_SUCCESS;
             })))
     };

@@ -7,10 +7,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import nofrills.config.Feature;
-import nofrills.config.SettingBool;
-import nofrills.config.SettingColor;
-import nofrills.config.SettingDouble;
+import nofrills.config.*;
 import nofrills.events.EventListener;
 import nofrills.events.ScreenOpenEvent;
 import nofrills.events.SlotUpdateEvent;
@@ -22,14 +19,13 @@ import nofrills.misc.Utils;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.regex.Pattern;
 
 import static nofrills.misc.NoFrillsAPI.auctionPricing;
 import static nofrills.misc.NoFrillsAPI.bazaarPricing;
 
 @EventListener
 public class VesuviusSolver {
-    public static final Feature instance = new Feature("vesuviusSolver", Feature.Flags.UsePricingAPI);
+    public static final Feature instance = new Feature("vesuviusSolver", APIFlags.UsePricingAPI);
 
     public static final SettingColor profitColor = new SettingColor(RenderColor.fromFormat(ChatFormatting.GREEN), "profitColor", instance);
     public static final SettingColor profitHighColor = new SettingColor(RenderColor.fromFormat(ChatFormatting.LIGHT_PURPLE), "profitHighColor", instance);
@@ -104,12 +100,13 @@ public class VesuviusSolver {
                 }
                 int quantity = Utils.hasItemQuantity(line) ? Utils.parseInt(line.substring(line.lastIndexOf("x") + 1)).orElse(0) : 1;
                 if (id.equals("ESSENCE_CRIMSON")) {
-                    quantity = (int) Math.floor(quantity * (1 + KuudraChestValue.petBonus.value() * 0.01));
+                    quantity = (int) Math.floor(quantity * KuudraChestValue.getEssenceMultiplier());
                 }
                 if (KuudraChestValue.salvageValue.value() && KuudraChestValue.salvageAmounts.containsKey(id)) {
                     AtomicInteger stars = new AtomicInteger();
                     text.visit((textStyle, textString) -> {
-                        int count = (int) Pattern.compile(Utils.Symbols.dungeonStar).matcher(textString).results().count();
+                        @SuppressWarnings("LanguageMismatch")
+                        int count = (int) Utils.pattern(Utils.Symbols.dungeonStar).matcher(textString).results().count();
                         if (Utils.hasColor(textStyle, ChatFormatting.LIGHT_PURPLE)) {
                             stars.addAndGet(count * 2);
                         } else {
@@ -161,10 +158,9 @@ public class VesuviusSolver {
     @EventHandler
     private static void onTooltip(TooltipRenderEvent event) {
         if (instance.isActive() && valueTooltip.value() && Utils.isInLootArea()) {
-            Slot slot = Utils.getFocusedSlot();
-            if (slot != null && chestValues.containsKey(slot)) {
-                double value = chestValues.get(slot);
-                MutableComponent valueText = Component.literal(Utils.formatSeparator(value)).withColor(value > 0 ? RenderColor.GREEN.argb : RenderColor.RED.argb);
+            if (event.slot != null && chestValues.containsKey(event.slot)) {
+                double value = chestValues.get(event.slot);
+                MutableComponent valueText = Component.literal(Utils.formatSeparator(value)).withColor(value > 0 ? RenderColor.GREEN.argb() : RenderColor.RED.argb());
                 event.addLine(Utils.getShortTag().append("§bChest Value: §r").append(valueText));
             }
         }

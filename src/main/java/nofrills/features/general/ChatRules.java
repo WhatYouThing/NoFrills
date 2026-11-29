@@ -3,29 +3,34 @@ package nofrills.features.general;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.container.UIContainers;
-import io.wispforest.owo.ui.core.*;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.Positioning;
+import io.wispforest.owo.ui.core.Sizing;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.EventPriority;
-import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import nofrills.config.Config;
 import nofrills.config.Feature;
 import nofrills.config.SettingJson;
 import nofrills.events.ChatMsgEvent;
 import nofrills.events.EventListener;
-import nofrills.hud.HudManager;
-import nofrills.hud.clickgui.Settings;
-import nofrills.hud.clickgui.components.*;
+import nofrills.hud.InnerSettingsScreen;
+import nofrills.hud.clickgui.SettingsScreen;
+import nofrills.hud.clickgui.components.FlatTextbox;
+import nofrills.hud.clickgui.components.ToggleButton;
+import nofrills.hud.clickgui.settings.*;
 import nofrills.misc.DungeonUtil;
 import nofrills.misc.SkyblockData;
 import nofrills.misc.Utils;
+import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -39,33 +44,15 @@ public final class ChatRules {
 
     public static List<FlowLayout> getSettingsList() {
         List<FlowLayout> list = new ArrayList<>();
-        Settings.BigButton button = new Settings.BigButton("Add New Chat Rule", btn -> {
+        BigButton button = new BigButton("Add New Chat Rule", btn -> {
             data.edit(object -> {
                 if (!object.has("rules")) {
                     object.add("rules", new JsonArray());
                 }
-                JsonObject obj = new JsonObject();
-                obj.addProperty("name", "New Rule");
-                obj.addProperty("match", "");
-                obj.addProperty("enabled", false);
-                obj.addProperty("caseSensitive", false);
-                obj.addProperty("matchType", MatchType.Equals.name());
-                obj.addProperty("cancel", false);
-                obj.addProperty("classFilter", "");
-                obj.addProperty("islandFilter", "");
-                obj.addProperty("title", "");
-                obj.addProperty("titleFadeIn", 0);
-                obj.addProperty("titleStay", 30);
-                obj.addProperty("titleFadeOut", 10);
-                obj.addProperty("customTitle", "");
-                obj.addProperty("customTitleStay", 40);
-                obj.addProperty("sound", "");
-                obj.addProperty("soundVolume", 1.0f);
-                obj.addProperty("soundPitch", 1.0f);
-                object.get("rules").getAsJsonArray().add(obj);
+                object.get("rules").getAsJsonArray().add(fillDefaults(new JsonObject()));
             });
             Config.computeHash();
-            mc.setScreen(buildSettings());
+            mc.gui.setScreen(buildSettings());
         });
         button.button.verticalSizing(Sizing.fixed(18));
         list.add(button);
@@ -78,10 +65,55 @@ public final class ChatRules {
         return list;
     }
 
-    public static Settings buildSettings() {
-        Settings settings = new Settings(getSettingsList());
+    public static SettingsScreen buildSettings() {
+        SettingsScreen settings = new SettingsScreen(getSettingsList());
         settings.setTitle(Component.literal("Chat Rules"));
         return settings;
+    }
+
+    private static JsonObject fillDefaults(JsonObject object) {
+        List<Pair<String, JsonPrimitive>> values = List.of(
+                Pair.of("name", new JsonPrimitive("New Rule")),
+                Pair.of("match", new JsonPrimitive("")),
+                Pair.of("enabled", new JsonPrimitive(true)),
+                Pair.of("caseSensitive", new JsonPrimitive(false)),
+                Pair.of("matchType", new JsonPrimitive(MatchType.Equals.name())),
+                Pair.of("cancel", new JsonPrimitive(false)),
+                Pair.of("title", new JsonPrimitive("")),
+                Pair.of("titleFadeIn", new JsonPrimitive(0)),
+                Pair.of("titleStay", new JsonPrimitive(30)),
+                Pair.of("titleFadeOut", new JsonPrimitive(10)),
+                Pair.of("titleVanilla", new JsonPrimitive(true)),
+                Pair.of("sound", new JsonPrimitive("")),
+                Pair.of("soundVolume", new JsonPrimitive(1.0f)),
+                Pair.of("soundPitch", new JsonPrimitive(1.0f))
+        );
+        if (object.has("classFilter")) {
+            String filter = object.get("classFilter").getAsString();
+            if (!filter.isBlank()) {
+                object.add("classFilterList", Utils.toJsonArray(Arrays.stream(filter.split(",")).map(String::trim).toList()));
+            }
+            object.remove("classFilter");
+        }
+        if (!object.has("classFilterList")) {
+            object.add("classFilterList", new JsonArray());
+        }
+        if (object.has("islandFilter")) {
+            String filter = object.get("islandFilter").getAsString();
+            if (!filter.isBlank()) {
+                object.add("islandFilterList", Utils.toJsonArray(Arrays.stream(filter.split(",")).map(String::trim).toList()));
+            }
+            object.remove("islandFilter");
+        }
+        if (!object.has("islandFilterList")) {
+            object.add("islandFilterList", new JsonArray());
+        }
+        for (Pair<String, JsonPrimitive> value : values) {
+            if (!object.has(value.getKey())) {
+                object.add(value.getKey(), value.getValue());
+            }
+        }
+        return object;
     }
 
     private static MatchType getRuleMatchType(JsonObject rule) {
@@ -98,19 +130,19 @@ public final class ChatRules {
         if (!rule.get("enabled").getAsBoolean()) {
             return false;
         }
-        if (rule.has("classFilter")) {
-            String filter = rule.get("classFilter").getAsString();
-            String playerClass = DungeonUtil.getPlayerClass();
-            if (!filter.isEmpty() && !playerClass.isEmpty() && !Utils.toLower(filter).contains(Utils.toLower(playerClass))) {
-                return false;
-            }
+        String className = Utils.toLower(DungeonUtil.getPlayerClass());
+        List<String> classList = rule.get("classFilterList").getAsJsonArray().asList().stream()
+                .map(e -> Utils.toLower(e.getAsString().trim()))
+                .toList();
+        if (!classList.isEmpty() && !className.isEmpty() && !classList.contains(className)) {
+            return false;
         }
-        if (rule.has("islandFilter")) {
-            String filter = rule.get("islandFilter").getAsString();
-            String island = SkyblockData.getArea();
-            if (!filter.isEmpty() && !island.isEmpty() && !Utils.toLower(filter).contains(Utils.toLower(island))) {
-                return false;
-            }
+        String area = Utils.toLower(SkyblockData.getArea());
+        List<String> islandList = rule.get("islandFilterList").getAsJsonArray().asList().stream()
+                .map(e -> Utils.toLower(e.getAsString().trim()))
+                .toList();
+        if (!islandList.isEmpty() && !area.isEmpty() && !islandList.contains(area)) {
+            return false;
         }
         boolean caseSensitive = rule.get("caseSensitive").getAsBoolean();
         String match = caseSensitive ? rule.get("match").getAsString() : Utils.toLower(rule.get("match").getAsString());
@@ -122,7 +154,8 @@ public final class ChatRules {
             case EndsWith -> message.endsWith(match);
             case Regex -> {
                 try {
-                    yield Pattern.compile(rule.get("match").getAsString(), (caseSensitive ? 0 : Pattern.CASE_INSENSITIVE) | Pattern.UNICODE_CASE).matcher(msg).matches();
+                    yield Utils.pattern(rule.get("match").getAsString(), (caseSensitive ? 0 : Pattern.CASE_INSENSITIVE) | Pattern.UNICODE_CASE)
+                            .matcher(msg).matches();
                 } catch (Exception exception) {
                     Utils.infoFormat("§cFailed to compile Regex pattern for chat rule {}: {}", rule.get("name").getAsString(), exception.getMessage());
                     yield false;
@@ -135,16 +168,15 @@ public final class ChatRules {
     private static void onMsg(ChatMsgEvent event) {
         if (instance.isActive() && data.value().has("rules")) {
             for (JsonElement rule : data.value().getAsJsonArray("rules")) {
-                JsonObject obj = rule.getAsJsonObject();
+                JsonObject obj = fillDefaults(rule.getAsJsonObject());
                 if (matchRule(obj, event.messagePlain)) {
                     String title = obj.get("title").getAsString();
                     if (!title.isEmpty()) {
-                        Utils.showTitle(title.replaceAll("&", "§"), "", obj.get("titleFadeIn").getAsInt(), obj.get("titleStay").getAsInt(), obj.get("titleFadeOut").getAsInt());
-                    }
-                    String customTitle = obj.has("customTitle") ? obj.get("customTitle").getAsString() : "";
-                    if (!customTitle.isEmpty()) {
-                        int ticks = obj.has("customTitleStay") ? obj.get("customTitleStay").getAsInt() : 40;
-                        HudManager.setCustomTitle(customTitle.replaceAll("&", "§"), ticks);
+                        Utils.showTitle(title, "",
+                                obj.get("titleFadeIn").getAsInt(),
+                                obj.get("titleStay").getAsInt(),
+                                obj.get("titleFadeOut").getAsInt(),
+                                obj.get("titleVanilla").getAsBoolean());
                     }
                     String sound = obj.get("sound").getAsString();
                     if (!sound.isEmpty()) {
@@ -186,15 +218,15 @@ public final class ChatRules {
             mainToggle.sizing(Sizing.fixed(50), Sizing.fixed(18)).margins(Insets.of(1, 0, 0, 3));
             mainToggle.tooltip(Component.literal("The main toggle for this chat rule."));
             mainToggle.onToggled().subscribe(toggle -> data.edit(obj -> this.getData(obj).addProperty("enabled", toggle)));
-            ButtonComponent editButton = UIComponents.button(Component.literal("Edit").withColor(0xffffff), button -> mc.setScreen(this.buildRuleSettings()));
+            ButtonComponent editButton = UIComponents.button(Component.literal("Edit").withColor(0xffffff), button -> mc.gui.setScreen(this.buildRuleSettings()));
             editButton.sizing(Sizing.fixed(48), Sizing.fixed(18)).margins(Insets.of(1, 0, 0, 0));
-            editButton.renderer(Settings.buttonRendererWhite);
+            editButton.renderer(SettingsScreen.buttonRendererWhite);
             ButtonComponent delete = UIComponents.button(Component.literal("Delete").withColor(0xffffff), button -> {
                 data.edit(object -> object.get("rules").getAsJsonArray().remove(this.index));
-                mc.setScreen(buildSettings());
+                mc.gui.setScreen(buildSettings());
             });
             delete.positioning(Positioning.relative(100, 50)).verticalSizing(Sizing.fixed(18));
-            delete.renderer(Settings.buttonRendererWhite);
+            delete.renderer(SettingsScreen.buttonRendererWhite);
 
             this.child(input);
             this.child(mainToggle);
@@ -203,7 +235,7 @@ public final class ChatRules {
         }
 
         public JsonObject getData(JsonObject object) {
-            return object.get("rules").getAsJsonArray().get(this.index).getAsJsonObject();
+            return fillDefaults(object.get("rules").getAsJsonArray().get(this.index).getAsJsonObject());
         }
 
         public JsonObject getData() {
@@ -211,184 +243,111 @@ public final class ChatRules {
         }
 
         public FlowLayout buildMatchTextSetting() {
-            FlowLayout layout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-            layout.padding(Insets.of(5));
-            layout.horizontalAlignment(HorizontalAlignment.LEFT);
-            PlainLabel label = new PlainLabel(Component.literal("Match Text"));
-            label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
-            FlatTextbox input = new FlatTextbox(Sizing.fixed(200));
-            input.text(this.getData().get("match").getAsString());
-            input.tooltip(Component.literal("The text/regex this rule would match with."));
-            input.onChanged().subscribe(value -> data.edit(obj -> this.getData(obj).addProperty("match", value)));
-            layout.child(label);
-            layout.child(input);
-            return layout;
+            return new TextInput(
+                    "Match Text",
+                    this.getData().get("match").getAsString(),
+                    "",
+                    "The text/regex this rule would match with.",
+                    s -> data.edit(obj -> this.getData(obj).addProperty("match", s))
+            );
         }
 
         public FlowLayout buildMatchTypeSetting() {
-            FlowLayout layout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-            layout.padding(Insets.of(5));
-            layout.horizontalAlignment(HorizontalAlignment.LEFT);
-            PlainLabel label = new PlainLabel(Component.literal("Match Type"));
-            label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
-            EnumButton<MatchType> button = new EnumButton<>(this.getData().get("matchType").getAsString(), MatchType.Equals, MatchType.class);
-            button.horizontalSizing(Sizing.fixed(80));
-            button.tooltip(Component.literal("The type of match to perform.\n\nEquals: Message must be equal to the matching text.\nContains: Message must contain the matching text.\nStartsWith: Message must start with the matching text.\nEndsWith: Message must end with the matching text.\nRegex: Message must match the Java regular expression, advanced users only."));
-            button.onChanged().subscribe(value -> data.edit(obj -> this.getData(obj).addProperty("matchType", value)));
-            layout.child(label);
-            layout.child(button);
-            return layout;
+            return new EnumToggle<>(
+                    "Match Type",
+                    getRuleMatchType(this.getData()),
+                    MatchType.Equals,
+                    MatchType.class,
+                    "The type of match to perform.\n\nEquals: Message must be equal to the matching text.\nContains: Message must contain the matching text.\nStartsWith: Message must start with the matching text.\nEndsWith: Message must end with the matching text.\nRegex: Message must match the Java regular expression, advanced users only.",
+                    e -> data.edit(obj -> this.getData(obj).addProperty("matchType", e.name()))
+            );
         }
 
         public FlowLayout buildCaseSensitiveSetting() {
-            FlowLayout layout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-            layout.padding(Insets.of(5));
-            layout.horizontalAlignment(HorizontalAlignment.LEFT);
-            PlainLabel label = new PlainLabel(Component.literal("Case Sensitive"));
-            label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
-            ToggleButton button = new ToggleButton(this.getData().get("caseSensitive").getAsBoolean());
-            button.tooltip(Component.literal("If enabled, the rule will account for character casing."));
-            button.onToggled().subscribe(toggle -> data.edit(obj -> this.getData(obj).addProperty("caseSensitive", toggle)));
-            layout.child(label);
-            layout.child(button);
-            return layout;
+            return new Toggle(
+                    "Case Sensitive",
+                    this.getData().get("caseSensitive").getAsBoolean(),
+                    false,
+                    "If enabled, the rule will account for character casing.",
+                    b -> data.edit(obj -> this.getData(obj).addProperty("caseSensitive", b))
+            );
         }
 
         public FlowLayout buildCancelSetting() {
-            FlowLayout layout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-            layout.padding(Insets.of(5));
-            layout.horizontalAlignment(HorizontalAlignment.LEFT);
-            PlainLabel label = new PlainLabel(Component.literal("Cancel Message"));
-            label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
-            ToggleButton button = new ToggleButton(this.getData().get("cancel").getAsBoolean());
-            button.tooltip(Component.literal("If enabled, the rule will hide/cancel matching chat messages."));
-            button.onToggled().subscribe(toggle -> data.edit(obj -> this.getData(obj).addProperty("cancel", toggle)));
-            layout.child(label);
-            layout.child(button);
-            return layout;
+            return new Toggle(
+                    "Cancel Message",
+                    this.getData().get("cancel").getAsBoolean(),
+                    false,
+                    "If enabled, the rule will hide/cancel matching chat messages.",
+                    b -> data.edit(obj -> this.getData(obj).addProperty("cancel", b))
+            );
         }
 
         public FlowLayout buildClassFilterSetting() {
-            FlowLayout layout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-            layout.padding(Insets.of(5));
-            layout.horizontalAlignment(HorizontalAlignment.LEFT);
-            PlainLabel label = new PlainLabel(Component.literal("Class Filter"));
-            label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
-            FlatTextbox input = new FlatTextbox(Sizing.fixed(200));
-            input.text(this.getData().has("classFilter") ? this.getData().get("classFilter").getAsString() : "");
-            input.tooltip(Component.literal("A list of dungeon classes that this rule requires to work.\nFor example: \"mage archer\" will disable the rule\nif your selected class is not either Mage or Archer.\n\nLeave empty to disable class filtering."));
-            input.onChanged().subscribe(value -> data.edit(obj -> this.getData(obj).addProperty("classFilter", value)));
-            layout.child(label);
-            layout.child(input);
-            return layout;
+            return new TextEntryList(
+                    "Class Filter",
+                    () -> this.getData().get("classFilterList").getAsJsonArray().asList().stream().map(JsonElement::getAsString).toList(),
+                    "Prevents this rule from matching if your selected dungeon class is not on this list.\nLeave empty to disable class filtering.",
+                    l -> data.edit(obj -> this.getData(obj).add("classFilterList", Utils.toJsonArray(l))),
+                    s -> DungeonUtil.getDungeonClasses().stream()
+                            .filter(c -> Utils.toLower(c).startsWith(Utils.toLower(s)))
+                            .sorted()
+                            .toList()
+            );
         }
 
         public FlowLayout buildIslandFilterSetting() {
-            FlowLayout layout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-            layout.padding(Insets.of(5));
-            layout.horizontalAlignment(HorizontalAlignment.LEFT);
-            PlainLabel label = new PlainLabel(Component.literal("Island Filter"));
-            label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
-            FlatTextbox input = new FlatTextbox(Sizing.fixed(200));
-            input.text(this.getData().has("islandFilter") ? this.getData().get("islandFilter").getAsString() : "");
-            input.tooltip(Component.literal("A list of islands that this rule requires to work.\nFor example: \"catacombs kuudra\" will disable the rule\nif your current area is not either Kuudra or Dungeons.\n\nLeave empty to disable island filtering."));
-            input.onChanged().subscribe(value -> data.edit(obj -> this.getData(obj).addProperty("islandFilter", value)));
-            layout.child(label);
-            layout.child(input);
-            return layout;
+            return new TextEntryList(
+                    "Island Filter",
+                    () -> this.getData().get("islandFilterList").getAsJsonArray().asList().stream().map(JsonElement::getAsString).toList(),
+                    "Prevents this rule from matching if the current tablist area name is not on this list.\nLeave empty to disable island filtering.",
+                    l -> data.edit(obj -> this.getData(obj).add("islandFilterList", Utils.toJsonArray(l))),
+                    s -> SkyblockData.getKnownAreas().stream()
+                            .filter(a -> Utils.toLower(a).startsWith(Utils.toLower(s)))
+                            .sorted()
+                            .toList()
+            );
         }
 
         public FlowLayout buildTitleSetting() {
-            FlowLayout layout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-            layout.padding(Insets.of(5));
-            layout.horizontalAlignment(HorizontalAlignment.LEFT);
-            PlainLabel label = new PlainLabel(Component.literal("Title"));
-            label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
-            FlatTextbox inputTitle = new FlatTextbox(Sizing.fixed(140));
-            inputTitle.text(this.getData().get("title").getAsString());
-            inputTitle.tooltip(Component.literal("The title to show on screen if the rule matches. Leave blank to disable.\nYou can use the & symbol to insert formatting codes."));
-            inputTitle.onChanged().subscribe(value -> data.edit(obj -> this.getData(obj).addProperty("title", value)));
-            FlatTextbox inputFadeIn = new FlatTextbox(Sizing.fixed(25));
-            inputFadeIn.text(String.valueOf(this.getData().get("titleFadeIn").getAsInt()));
-            inputFadeIn.tooltip(Component.literal("The amount of ticks the title should fade in for."));
-            inputFadeIn.onChanged().subscribe(value -> Utils.parseInt(value).ifPresent(integer -> data.edit(obj -> this.getData(obj).addProperty("titleFadeIn", integer))));
-            FlatTextbox inputStay = new FlatTextbox(Sizing.fixed(25));
-            inputStay.text(String.valueOf(this.getData().get("titleStay").getAsInt()));
-            inputStay.tooltip(Component.literal("The amount of ticks the title should stay for."));
-            inputStay.onChanged().subscribe(value -> Utils.parseInt(value).ifPresent(integer -> data.edit(obj -> this.getData(obj).addProperty("titleStay", integer))));
-            FlatTextbox inputFadeOut = new FlatTextbox(Sizing.fixed(25));
-            inputFadeOut.text(String.valueOf(this.getData().get("titleFadeOut").getAsInt()));
-            inputFadeOut.tooltip(Component.literal("The amount of ticks the title should fade out for."));
-            inputFadeOut.onChanged().subscribe(value -> Utils.parseInt(value).ifPresent(integer -> data.edit(obj -> this.getData(obj).addProperty("titleFadeOut", integer))));
-            layout.child(label);
-            layout.child(inputTitle);
-            layout.child(inputFadeIn);
-            layout.child(inputStay);
-            layout.child(inputFadeOut);
-            return layout;
-        }
-
-        public FlowLayout buildCustomTitleSetting() {
-            FlowLayout layout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-            layout.padding(Insets.of(5));
-            layout.horizontalAlignment(HorizontalAlignment.LEFT);
-            PlainLabel label = new PlainLabel(Component.literal("Custom Title"));
-            label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
-            FlatTextbox inputTitle = new FlatTextbox(Sizing.fixed(140));
-            inputTitle.text(this.getData().has("customTitle") ? this.getData().get("customTitle").getAsString() : "");
-            inputTitle.tooltip(Component.literal("The custom title to show on screen if the rule matches. Leave blank to disable.\nYou can use the & symbol to insert formatting codes.\n\nThis option uses its own rendering to help prevent issues where titles override each other."));
-            inputTitle.onChanged().subscribe(value -> data.edit(obj -> this.getData(obj).addProperty("customTitle", value)));
-            FlatTextbox inputStay = new FlatTextbox(Sizing.fixed(25));
-            inputStay.text(String.valueOf(this.getData().has("customTitleStay") ? this.getData().get("customTitleStay").getAsInt() : 40));
-            inputStay.tooltip(Component.literal("The amount of ticks the title should stay for."));
-            inputStay.onChanged().subscribe(value -> Utils.parseInt(value).ifPresent(integer -> data.edit(obj -> this.getData(obj).addProperty("customTitleStay", integer))));
-            layout.child(label);
-            layout.child(inputTitle);
-            layout.child(inputStay);
-            return layout;
+            return new TitleInput(
+                    "Title",
+                    this.getData().get("title").getAsString(),
+                    "",
+                    this.getData().get("titleFadeIn").getAsInt(),
+                    0,
+                    this.getData().get("titleStay").getAsInt(),
+                    30,
+                    this.getData().get("titleFadeOut").getAsInt(),
+                    10,
+                    this.getData().get("titleVanilla").getAsBoolean(),
+                    true,
+                    "The title to display when this rule matches.",
+                    s -> data.edit(obj -> this.getData(obj).addProperty("title", s)),
+                    i -> data.edit(obj -> this.getData(obj).addProperty("titleFadeIn", i)),
+                    i -> data.edit(obj -> this.getData(obj).addProperty("titleStay", i)),
+                    i -> data.edit(obj -> this.getData(obj).addProperty("titleFadeOut", i)),
+                    b -> data.edit(obj -> this.getData(obj).addProperty("titleVanilla", b))
+            );
         }
 
         public FlowLayout buildSoundSetting() {
-            FlowLayout layout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-            layout.padding(Insets.of(5));
-            layout.horizontalAlignment(HorizontalAlignment.LEFT);
-            PlainLabel label = new PlainLabel(Component.literal("Sound"));
-            label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
-            ValidatorFlatTextbox inputSound = new ValidatorFlatTextbox(Sizing.fixed(150));
-            inputSound.setValidator(obj -> {
-                String text = obj.getValue();
-                Identifier identifier = Identifier.tryParse(text);
-                SoundManager soundManager = mc.getSoundManager();
-                if (text.isEmpty() || identifier == null) {
-                    obj.borderColor = 0xff5ca0bf;
-                    return true;
-                } else if (soundManager.getSoundEvent(identifier) == null) {
-                    obj.borderColor = 0xffbf5a5a;
-                    return false;
-                } else {
-                    obj.borderColor = 0xff5abf5a;
-                    return true;
-                }
-            });
-            inputSound.text(this.getData().get("sound").getAsString());
-            inputSound.tooltip(Component.literal("The sound identifier to play if the rule matches. Leave blank to disable."));
-            inputSound.onChanged().subscribe(value -> data.edit(obj -> this.getData(obj).addProperty("sound", value)));
-            FlatTextbox inputVolume = new FlatTextbox(Sizing.fixed(25));
-            inputVolume.text(String.valueOf(this.getData().get("soundVolume").getAsFloat()));
-            inputVolume.tooltip(Component.literal("The volume of the sound."));
-            inputVolume.onChanged().subscribe(value -> Utils.parseDouble(value).ifPresent(val -> data.edit(obj -> this.getData(obj).addProperty("soundVolume", val.floatValue()))));
-            FlatTextbox inputPitch = new FlatTextbox(Sizing.fixed(25));
-            inputPitch.text(String.valueOf(this.getData().get("soundPitch").getAsFloat()));
-            inputPitch.tooltip(Component.literal("The pitch of the sound."));
-            inputPitch.onChanged().subscribe(value -> Utils.parseDouble(value).ifPresent(val -> data.edit(obj -> this.getData(obj).addProperty("soundPitch", val.floatValue()))));
-            layout.child(label);
-            layout.child(inputSound);
-            layout.child(inputVolume);
-            layout.child(inputPitch);
-            return layout;
+            return new SoundInput(
+                    "Sound",
+                    this.getData().get("sound").getAsString(),
+                    "",
+                    this.getData().get("soundVolume").getAsDouble(),
+                    1.0,
+                    this.getData().get("soundPitch").getAsDouble(),
+                    1.0,
+                    "The sound to play when this rule matches.",
+                    s -> data.edit(obj -> this.getData(obj).addProperty("sound", s)),
+                    d -> data.edit(obj -> this.getData(obj).addProperty("soundVolume", d)),
+                    d -> data.edit(obj -> this.getData(obj).addProperty("soundPitch", d))
+            );
         }
 
-        public ChatRulesSettings buildRuleSettings() {
+        public InnerSettingsScreen buildRuleSettings() {
             List<FlowLayout> list = new ArrayList<>();
             list.add(this.buildMatchTextSetting());
             list.add(this.buildMatchTypeSetting());
@@ -397,22 +356,8 @@ public final class ChatRules {
             list.add(this.buildClassFilterSetting());
             list.add(this.buildIslandFilterSetting());
             list.add(this.buildTitleSetting());
-            list.add(this.buildCustomTitleSetting());
             list.add(this.buildSoundSetting());
-            ChatRulesSettings settings = new ChatRulesSettings(list);
-            settings.setTitle(Component.literal("Chat Rule: " + this.getData().get("name").getAsString()));
-            return settings;
-        }
-    }
-
-    public static final class ChatRulesSettings extends Settings {
-        public ChatRulesSettings(List<FlowLayout> settings) {
-            super(settings);
-        }
-
-        @Override
-        public void onClose() {
-            mc.setScreen(buildSettings());
+            return new InnerSettingsScreen(list, Component.literal("Chat Rule: " + this.getData().get("name").getAsString()), buildSettings());
         }
     }
 }

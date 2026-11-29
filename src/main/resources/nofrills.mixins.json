@@ -1,7 +1,7 @@
 {
     "required": true,
     "package": "nofrills.mixin",
-    "compatibilityLevel": "JAVA_21",
+    "compatibilityLevel": "JAVA_25",
     "client": [
         "AbstractContainerScreenAccessor",
         "AbstractContainerScreenMixin",
@@ -15,16 +15,17 @@
         "ClientPacketListenerMixin",
         "ConnectionMixin",
         "ContainerScreenMixin",
-        "CreeperMixin",
         "DataComponentHolderMixin",
         "EffectsInInventoryMixin",
         "EnderManMixin",
         "EntityMixin",
         "EntityRendererMixin",
         "FogRendererMixin",
+        "FontMixin",
         "GameRendererMixin",
         "GuiGraphicsExtractorMixin",
         "GuiMixin",
+        "HudMixin",
         "IronBarsBlockMixin",
         "ItemEntityRendererMixin",
         "ItemInHandRendererAccessor",
@@ -33,6 +34,7 @@
         "ItemStackMixin",
         "KeyboardHandlerMixin",
         "LevelChunkMixin",
+        "LevelExtractorMixin",
         "LevelRendererMixin",
         "LightmapRenderStateExtractorMixin",
         "LivingEntityMixin",
@@ -48,9 +50,11 @@
         "PlayerTabOverlayAccessor",
         "ProjectileMixin",
         "ScreenEffectRendererMixin",
+        "ScreenMixin",
         "SoundEngineMixin",
         "StringDecomposerMixin",
-        "StuckInBodyLayerMixin"
+        "StuckInBodyLayerMixin",
+        "SubmitNodeCollectionMixin"
     ],
     "injectors": {
         "defaultRequire": 1

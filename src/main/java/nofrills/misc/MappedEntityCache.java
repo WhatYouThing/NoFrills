@@ -81,11 +81,19 @@ public final class MappedEntityCache<T> {
     }
 
     public T getValue(Entity entity) {
-        return this.entities.getOrDefault(entity, null);
+        return this.getOrDefault(entity, null);
+    }
+
+    public T getOrDefault(Entity entity, T defaultValue) {
+        return this.entities.getOrDefault(entity, defaultValue);
     }
 
     public List<Entity> getEntities() {
         return this.entities.keySet().stream().toList();
+    }
+
+    public List<T> getValues() {
+        return this.entities.values().stream().toList();
     }
 
     public Entity getFirst() {

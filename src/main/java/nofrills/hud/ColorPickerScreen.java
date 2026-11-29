@@ -9,51 +9,50 @@ import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import nofrills.hud.clickgui.Settings;
+import nofrills.hud.clickgui.SettingsScreen;
 import nofrills.hud.clickgui.components.FlatSlider;
 import nofrills.hud.clickgui.components.FlatTextbox;
 import nofrills.hud.clickgui.components.PlainLabel;
-import nofrills.misc.MutableReference;
+import nofrills.hud.clickgui.settings.CustomHeight;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 import static nofrills.Main.mc;
 
-public class ColorPickerScreen extends Settings {
-    private final Screen previous;
+public class ColorPickerScreen extends InnerSettingsScreen {
 
     public ColorPickerScreen(List<FlowLayout> settings, Screen previous) {
-        super(settings);
-        this.previous = previous;
+        super(settings, previous);
     }
 
     public static ColorPickerScreen build(RenderColor currentColor, Screen previous, Consumer<RenderColor> updateCallback) {
         List<FlowLayout> list = new ArrayList<>();
-        MutableReference<RenderColor> reference = new MutableReference<>(currentColor);
+        AtomicReference<RenderColor> reference = new AtomicReference<>(currentColor);
 
         FlowLayout colorSection = UIContainers.horizontalFlow(Sizing.content(), Sizing.fixed(30));
         colorSection.padding(Insets.of(5));
 
         BoxComponent colorDisplay = UIComponents.box(Sizing.fixed(290), Sizing.fixed(20));
-        colorDisplay.color(Color.ofArgb(currentColor.getArgb())).fill(true);
+        colorDisplay.color(Color.ofArgb(currentColor.argb())).fill(true);
         colorSection.child(colorDisplay);
 
-        CustomHeight pickerSection = new Settings.CustomHeight(120);
+        CustomHeight pickerSection = new CustomHeight(120);
         pickerSection.verticalSizing(Sizing.fixed(120));
         ColorPickerComponent colorPicker = new ColorPickerComponent();
         colorPicker.showAlpha(true).sizing(Sizing.fixed(110), Sizing.fixed(110));
-        colorPicker.selectedColor(Color.ofArgb(currentColor.getArgb()));
+        colorPicker.selectedColor(Color.ofArgb(currentColor.argb()));
         pickerSection.child(addLabel("Picker"));
         pickerSection.child(colorPicker);
 
         FlowLayout argbSection = UIContainers.horizontalFlow(Sizing.content(), Sizing.fixed(30));
         argbSection.horizontalAlignment(HorizontalAlignment.LEFT).padding(Insets.of(5));
         FlatTextbox argbInput = new FlatTextbox(Sizing.fixed(100));
-        argbInput.text("0x" + Integer.toHexString(currentColor.getArgb()));
+        argbInput.text("0x" + Integer.toHexString(currentColor.argb()));
         argbSection.child(addLabel("ARGB"));
         argbSection.child(argbInput);
 
@@ -103,14 +102,14 @@ public class ColorPickerScreen extends Settings {
 
         Runnable syncValues = () -> {
             RenderColor color = reference.get();
-            int red = (int) (color.r * 255);
-            int green = (int) (color.g * 255);
-            int blue = (int) (color.b * 255);
-            int alpha = (int) (color.a * 255);
-            Color owoColor = Color.ofArgb(color.argb);
+            int red = (int) (color.r() * 255);
+            int green = (int) (color.g() * 255);
+            int blue = (int) (color.b() * 255);
+            int alpha = (int) (color.a() * 255);
+            Color owoColor = Color.ofArgb(color.argb());
             colorDisplay.color(owoColor).fill(true);
             colorPicker.selectedColor(owoColor);
-            argbInput.setValue("0x" + Integer.toHexString(color.argb));
+            argbInput.setValue("0x" + Integer.toHexString(color.argb()));
             redInput.setValue(String.valueOf(red));
             redSlider.value(red);
             greenInput.setValue(String.valueOf(green));
@@ -123,14 +122,14 @@ public class ColorPickerScreen extends Settings {
 
         FlowLayout buttonSection = UIContainers.horizontalFlow(Sizing.content(), Sizing.fixed(30));
         buttonSection.horizontalAlignment(HorizontalAlignment.LEFT).padding(Insets.of(5));
-        ButtonComponent backButton = UIComponents.button(Component.literal("Back"), (btn) -> mc.setScreen(previous));
+        ButtonComponent backButton = UIComponents.button(Component.literal("Back"), (btn) -> mc.gui.setScreen(previous));
         backButton.margins(Insets.right(5));
-        backButton.renderer(Settings.buttonRenderer);
+        backButton.renderer(SettingsScreen.buttonRenderer);
         ButtonComponent copyButton = UIComponents.button(Component.literal("Copy Color"), (btn) ->
-                mc.keyboardHandler.setClipboard("0x" + Integer.toHexString(reference.get().argb))
+                mc.keyboardHandler.setClipboard("0x" + Integer.toHexString(reference.get().argb()))
         );
         copyButton.margins(Insets.right(5));
-        copyButton.renderer(Settings.buttonRenderer);
+        copyButton.renderer(SettingsScreen.buttonRenderer);
         ButtonComponent pasteButton = UIComponents.button(Component.literal("Paste Color"), (btn) -> {
             Utils.parseHex(mc.keyboardHandler.getClipboard()).ifPresent(integer -> {
                 RenderColor color = RenderColor.fromArgb(integer);
@@ -139,7 +138,7 @@ public class ColorPickerScreen extends Settings {
             });
             syncValues.run();
         });
-        pasteButton.renderer(Settings.buttonRenderer);
+        pasteButton.renderer(SettingsScreen.buttonRenderer);
         buttonSection.child(backButton);
         buttonSection.child(copyButton);
         buttonSection.child(pasteButton);
@@ -238,10 +237,5 @@ public class ColorPickerScreen extends Settings {
         label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.right(5)).sizing(Sizing.content(), Sizing.fixed(20));
         layout.child(label);
         return layout;
-    }
-
-    @Override
-    public void onClose() {
-        mc.setScreen(this.previous);
     }
 }

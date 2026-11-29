@@ -1,8 +1,13 @@
 package nofrills.features.general;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import meteordevelopment.orbit.EventHandler;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -11,16 +16,21 @@ import nofrills.config.*;
 import nofrills.events.EventListener;
 import nofrills.events.SlotClickEvent;
 import nofrills.events.TooltipRenderEvent;
+import nofrills.misc.RecipeData;
 import nofrills.misc.SkyblockData;
 import nofrills.misc.Utils;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.DoubleStream;
 
 import static nofrills.misc.NoFrillsAPI.*;
 
 @EventListener
 public class PriceTooltips {
-    public static final Feature instance = new Feature("priceTooltips", Feature.Flags.UsePricingAPI);
+    public static final Feature instance = new Feature("priceTooltips", APIFlags.UsePricingAPI);
 
     public static final SettingBool auction = new SettingBool(false, "auction", instance.key());
     public static final SettingBool bazaar = new SettingBool(false, "bazaar", instance.key());
@@ -28,6 +38,7 @@ public class PriceTooltips {
     public static final SettingBool mote = new SettingBool(false, "mote", instance.key());
     public static final SettingInt burgers = new SettingInt(0, "burgers", instance.key());
     public static final SettingBool pricePaid = new SettingBool(false, "pricePaid", instance);
+    public static final SettingBool craftCost = new SettingBool(false, "craftCost", instance);
 
     private static final DataFile data = Config.getDataFile("PricePaid.json");
 
@@ -35,20 +46,20 @@ public class PriceTooltips {
         for (String line : Utils.getLoreLines(stack)) {
             if (line.startsWith("Stored: ") && line.contains("/")) {
                 String count = line.substring(line.indexOf(":") + 1, line.indexOf("/")).trim();
-                Optional<Integer> countInt = Utils.parseInt(count.replaceAll(",", ""));
+                Optional<Integer> countInt = Utils.parseInt(count.replace(",", ""));
                 if (countInt.isPresent()) {
                     return Math.max(1, countInt.get());
                 }
             }
             if (line.startsWith("Compost Available: ")) {
-                Optional<Integer> countInt = Utils.parseInt(line.substring(line.indexOf(":") + 2).replaceAll(",", ""));
+                Optional<Integer> countInt = Utils.parseInt(line.substring(line.indexOf(":") + 2).replace(",", ""));
                 if (countInt.isPresent()) {
                     return countInt.get();
                 }
             }
             if (line.startsWith("Syphon") && line.endsWith("more to level up!")) {
                 String replaced = line.replace("Syphon", "").trim();
-                Optional<Integer> countInt = Utils.parseInt(replaced.substring(0, replaced.indexOf(" ")).replaceAll(",", ""));
+                Optional<Integer> countInt = Utils.parseInt(replaced.substring(0, replaced.indexOf(" ")).replace(",", ""));
                 if (countInt.isPresent()) {
                     return Math.max(1, countInt.get());
                 }
@@ -56,7 +67,7 @@ public class PriceTooltips {
             if (line.startsWith("Owned: ")) {
                 int start = line.indexOf(":") + 2;
                 int end = line.indexOf(" ", start);
-                Optional<Integer> countInt = Utils.parseInt(line.substring(start, end).replaceAll(",", ""));
+                Optional<Integer> countInt = Utils.parseInt(line.substring(start, end).replace(",", ""));
                 if (countInt.isPresent()) {
                     return Math.max(1, countInt.get());
                 }
@@ -69,7 +80,7 @@ public class PriceTooltips {
         for (String line : Utils.getLoreLines(stack)) {
             if (line.startsWith("Cost: ")) {
                 String cost = Utils.toLower(line.substring(line.indexOf(":") + 2));
-                return Utils.parseLong(cost.replaceAll(",", "").replace("coins", "").trim()).orElse(0L);
+                return Utils.parseLong(cost.replace(",", "").replace("coins", "").trim()).orElse(0L);
             }
         }
         return 0L;
@@ -83,6 +94,38 @@ public class PriceTooltips {
             }
         }
         return "";
+    }
+
+    private static double getCraftCost(String id) {
+        Optional<JsonArray> recipe = RecipeData.getFromCache(id);
+        if (recipe.isEmpty()) {
+            return Math.max(bazaarPricing.getOrDefault(id, BazaarPrice.ZERO).buy(), auctionPricing.getOrDefault(id, 0L));
+        } else {
+            List<List<Double>> costs = new ArrayList<>();
+            for (JsonElement element : recipe.get()) {
+                List<Double> total = new ArrayList<>();
+                JsonObject object = element.getAsJsonObject();
+                for (Map.Entry<String, JsonElement> entry : object.get("items").getAsJsonObject().entrySet()) {
+                    String itemID = entry.getKey();
+                    int itemCount = entry.getValue().getAsInt();
+                    if (itemID.equalsIgnoreCase(id))
+                        continue; // prevent explosion if the item itself is part of the recipe
+                    int quantity = object.get("quantity").getAsInt();
+                    double cost = getCraftCost(itemID);
+                    DoubleStream stream = DoubleStream.of(
+                            bazaarPricing.getOrDefault(itemID, BazaarPrice.ZERO).buy(),
+                            auctionPricing.getOrDefault(itemID, 0L),
+                            cost
+                    ); // provide insta-buy price if raw craft price is higher, often the case for compacted resources
+                    total.add((stream.filter(d -> d > 0.0).min().orElse(0.0) * itemCount) / quantity);
+                }
+                costs.add(total);
+            }
+            return costs.stream()
+                    .mapToDouble(l -> l.stream().mapToDouble(d -> d).sum())
+                    .min()
+                    .orElse(0.0);
+        }
     }
 
     private static Component buildLine(String name, double price, int quantity) {
@@ -138,6 +181,18 @@ public class PriceTooltips {
                     event.addLine(buildLine("§ePrice Paid", data.get().get(uuid).getAsLong(), 1));
                 }
             }
+            if (craftCost.value() && RecipeData.getFromCache(itemId).isPresent()) {
+                double cost = getCraftCost(itemId);
+                if (cost > 0.0) {
+                    MutableComponent text = Utils.getShortTag()
+                            .append(Component.literal("Craft Cost: ").withStyle(ChatFormatting.YELLOW))
+                            .append(Component.literal("~" + Utils.formatSeparator(cost * quantity)).withStyle(ChatFormatting.GOLD));
+                    if (quantity > 1) {
+                        text.append(Component.literal(" (" + quantity + "x " + Utils.formatSeparator(cost) + ")").withStyle(ChatFormatting.DARK_GRAY));
+                    }
+                    event.addLine(text);
+                }
+            }
         }
     }
 
@@ -145,7 +200,7 @@ public class PriceTooltips {
     private static void onSlotClick(SlotClickEvent event) {
         if (instance.isActive() && pricePaid.value() && event.slot != null && event.title.equals("Confirm Purchase")) {
             ItemStack stack = event.slot.getItem();
-            if (!stack.getItem().equals(Items.GREEN_TERRACOTTA)) {
+            if (!stack.getItem().equals(Items.DYED_TERRACOTTA.green())) {
                 return;
             }
             long cost = getPurchasedCost(stack);

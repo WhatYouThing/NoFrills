@@ -1,14 +1,16 @@
 package nofrills.features.general;
 
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.mojang.blaze3d.platform.InputConstants;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.EventPriority;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.ContainerScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -24,7 +26,6 @@ import nofrills.config.*;
 import nofrills.events.*;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,12 +35,13 @@ import static nofrills.misc.NoFrillsAPI.*;
 
 @EventListener
 public class ItemProtection {
-    public static final Feature instance = new Feature("itemProtection", Feature.Flags.UsePricingAPI);
+    public static final Feature instance = new Feature("itemProtection", APIFlags.UsePricingAPI);
 
     public static final SettingJson data = new SettingJson(new JsonObject(), "data", instance);
-    public static final SettingKeybind uuidKey = new SettingKeybind(-1, "uuidKey", instance);
-    public static final SettingKeybind skyblockIdKey = new SettingKeybind(-1, "skyblockIdKey", instance);
-    public static final SettingKeybind overrideKey = new SettingKeybind(-1, "overrideKey", instance);
+    public static final SettingKeybind uuidKey = new SettingKeybind(InputConstants.UNKNOWN, "uuidKey", instance);
+    public static final SettingKeybind skyblockIdKey = new SettingKeybind(InputConstants.UNKNOWN, "skyblockIdKey", instance);
+    public static final SettingKeybind overrideKey = new SettingKeybind(InputConstants.UNKNOWN, "overrideKey", instance);
+    public static final SettingBool playOverrideSound = new SettingBool(false, "playOverrideSound", instance);
     public static final SettingBool protectUUID = new SettingBool(false, "protectUUID", instance);
     public static final SettingBool protectSkyblockId = new SettingBool(false, "protectSkyblockId", instance);
     public static final SettingBool protectMaxQuality = new SettingBool(false, "protectMaxQuality", instance);
@@ -53,60 +55,68 @@ public class ItemProtection {
     public static final SettingColor manualOverlay = new SettingColor(RenderColor.fromHex(0xffff7f), "manualOverlay", instance);
 
     private static final Identifier overlaySprite = Identifier.fromNamespaceAndPath("nofrills", "item_protection");
+    private static final Cache<ItemStack, ProtectType> stackCache = CacheBuilder.newBuilder().weakKeys().maximumSize(5000L).build();
     private static boolean isSellGUI = false;
     private static boolean isSalvageGUI = false;
-    private static boolean overrideActive = false;
-    private static boolean revealingTooltip = false;
 
     public static ProtectType getProtectType(ItemStack stack) {
-        if (overrideActive || stack.isEmpty()) return ProtectType.None;
-        CompoundTag customData = Utils.getCustomData(stack);
-        if (customData == null) return ProtectType.None;
-        String id = Utils.getMarketId(stack);
-        if (protectUUID.value() && data.value().has("uuids")) {
-            String uuid = customData.getStringOr("uuid", "");
-            if (data.value().getAsJsonArray("uuids").contains(new JsonPrimitive(uuid))) {
-                return ProtectType.UUID;
-            }
+        if (mc.gui.screen() instanceof AbstractContainerScreen<?> && overrideKey.isDown()) {
+            return ProtectType.None;
         }
-        if (protectSkyblockId.value() && data.value().has("ids")) {
-            if (data.value().getAsJsonArray("ids").contains(new JsonPrimitive(id))) {
-                return ProtectType.SkyblockID;
-            }
-        }
-        if (protectMaxQuality.value() && customData.getIntOr("baseStatBoostPercentage", 0) == 50) {
-            return ProtectType.MaxQuality;
-        }
-        if (protectStarred.value() && customData.getIntOr("upgrade_level", 0) > 0 && !customData.contains("boss_tier")) {
-            return ProtectType.Starred;
-        }
-        if (protectRarityUpgraded.value() && customData.getIntOr("rarity_upgrades", 0) > 0) {
-            return ProtectType.RarityUpgraded;
-        }
-        if (protectValue.value()) {
-            double min = protectValueMin.value();
-            List<Double> prices = new ArrayList<>();
-            if (bazaarPricing.containsKey(id)) prices.add(bazaarPricing.get(id).buy());
-            if (auctionPricing.containsKey(id)) prices.add(Double.valueOf(auctionPricing.get(id)));
-            if (npcPricing.containsKey(id)) prices.add(npcPricing.get(id).coin());
-            for (double price : prices) {
-                if (price >= min) {
-                    return ProtectType.Value;
+        try {
+            return stackCache.get(stack, () -> {
+                if (stack.isEmpty()) return ProtectType.None;
+                CompoundTag customData = Utils.getCustomData(stack);
+                if (customData == null) return ProtectType.None;
+                String id = Utils.getMarketId(stack);
+                if (protectUUID.value() && data.value().has("uuids")) {
+                    String uuid = customData.getStringOr("uuid", "");
+                    if (data.value().getAsJsonArray("uuids").contains(new JsonPrimitive(uuid))) {
+                        return ProtectType.UUID;
+                    }
                 }
-            }
+                if (protectSkyblockId.value() && data.value().has("ids")) {
+                    if (data.value().getAsJsonArray("ids").contains(new JsonPrimitive(id))) {
+                        return ProtectType.SkyblockID;
+                    }
+                }
+                if (protectMaxQuality.value() && customData.getIntOr("baseStatBoostPercentage", 0) == 50) {
+                    return ProtectType.MaxQuality;
+                }
+                if (protectStarred.value() && customData.getIntOr("upgrade_level", 0) > 0 && !customData.contains("boss_tier")) {
+                    return ProtectType.Starred;
+                }
+                if (protectRarityUpgraded.value() && customData.getIntOr("rarity_upgrades", 0) > 0) {
+                    return ProtectType.RarityUpgraded;
+                }
+                if (protectValue.value()) {
+                    double min = protectValueMin.value();
+                    List<Double> prices = new ArrayList<>();
+                    if (bazaarPricing.containsKey(id)) prices.add(bazaarPricing.get(id).buy());
+                    if (auctionPricing.containsKey(id)) prices.add(Double.valueOf(auctionPricing.get(id)));
+                    if (npcPricing.containsKey(id)) prices.add(npcPricing.get(id).coin());
+                    for (double price : prices) {
+                        if (price >= min) {
+                            return ProtectType.Value;
+                        }
+                    }
+                }
+                return ProtectType.None;
+            });
+        } catch (Exception _) {
+            return ProtectType.None;
         }
-        return ProtectType.None;
     }
 
     public static void drawOverlayIcon(GuiGraphicsExtractor context, int slotX, int slotY, ProtectType type) {
-        int color = regularOverlay.value().argb;
-        if (!drawOverlay.value() || type == ProtectType.None) {
+        if (!drawOverlay.value() || type.equals(ProtectType.None)) {
             return;
         }
-        if (type == ProtectType.UUID || type == ProtectType.SkyblockID) {
-            color = manualOverlay.value().argb;
-        }
-        context.blitSprite(RenderPipelines.GUI_TEXTURED, overlaySprite, slotX, slotY, 16, 16, color);
+        RenderColor color = switch (type) {
+            case UUID, SkyblockID -> manualOverlay.value();
+            default -> regularOverlay.value();
+        };
+        context.blitSprite(RenderPipelines.GUI_TEXTURED, overlaySprite, slotX, slotY, 16, 16, color.argb());
     }
 
     private static boolean isSellStack(ItemStack stack) {
@@ -116,7 +126,7 @@ public class ItemProtection {
 
     private static boolean isSalvageButton(ItemStack stack) {
         String name = Utils.toPlain(stack.getHoverName());
-        return name.equals("Salvage Items") || name.equals("Confirm Salvage");
+        return name.equals("Salvage Items") || name.equals("Confirm Salvage") || name.equals("Draconic Altar");
     }
 
     private static void addUUID(ItemStack stack) {
@@ -141,9 +151,10 @@ public class ItemProtection {
                 Utils.playSound(SoundEvents.NOTE_BLOCK_PLING, 1.0f, 0.0f);
             } else {
                 Utils.infoRaw(Component.literal("§aItem ").append(stack.getHoverName()).append(" §ais now protected by UUID."));
-                array.add(primitive);
                 Utils.playSound(SoundEvents.NOTE_BLOCK_PLING, 1.0f, 1.0f);
+                array.add(primitive);
             }
+            stackCache.invalidateAll();
         });
     }
 
@@ -164,38 +175,35 @@ public class ItemProtection {
                 Utils.playSound(SoundEvents.NOTE_BLOCK_PLING, 1.0f, 0.0f);
             } else {
                 Utils.infoRaw(Component.literal("§aItem ").append(stack.getHoverName()).append(" §ais now protected by Skyblock ID."));
-                array.add(primitive);
                 Utils.playSound(SoundEvents.NOTE_BLOCK_PLING, 1.0f, 1.0f);
+                array.add(primitive);
             }
+            stackCache.invalidateAll();
         });
     }
 
     @EventHandler
     private static void onKey(InputEvent event) {
-        if (instance.isActive() && (mc.screen instanceof InventoryScreen || mc.screen instanceof ContainerScreen)) {
-            if (hideTooltip.value() && event.key == GLFW.GLFW_KEY_LEFT_SHIFT) {
-                revealingTooltip = event.action != GLFW.GLFW_RELEASE;
-            }
-            if (overrideKey.isKey(event.key)) {
-                overrideActive = event.action != GLFW.GLFW_RELEASE;
-                if (event.action == GLFW.GLFW_PRESS) {
+        if (instance.isActive() && mc.gui.screen() instanceof AbstractContainerScreen<?>) {
+            if (event.isKey(overrideKey)) {
+                if (event.action == InputConstants.PRESS) {
                     Utils.infoRaw(Component.literal("Item Protection override is now active.").withStyle(ChatFormatting.RED));
-                    Utils.playSound(SoundEvents.NOTE_BLOCK_PLING, 1.0f, 0.0f);
-                } else if (event.action == GLFW.GLFW_RELEASE) {
+                    if (playOverrideSound.value()) Utils.playSound(SoundEvents.NOTE_BLOCK_PLING, 1.0f, 0.0f);
+                } else if (event.action == InputConstants.RELEASE) {
                     Utils.infoRaw(Component.literal("Item Protection override deactivated.").withStyle(ChatFormatting.GREEN));
-                    Utils.playSound(SoundEvents.NOTE_BLOCK_PLING, 1.0f, 1.0f);
+                    if (playOverrideSound.value()) Utils.playSound(SoundEvents.NOTE_BLOCK_PLING, 1.0f, 1.0f);
                 }
                 event.cancel();
                 return;
             }
-            if (uuidKey.isKey(event.key) || skyblockIdKey.isKey(event.key)) {
+            if (event.isKey(uuidKey) || event.isKey(skyblockIdKey)) {
                 Slot focused = Utils.getFocusedSlot();
                 if (focused == null) return;
                 ItemStack stack = focused.getItem();
                 if (!stack.isEmpty()) {
-                    if (event.action == GLFW.GLFW_PRESS) {
-                        if (uuidKey.isKey(event.key)) addUUID(stack);
-                        if (skyblockIdKey.isKey(event.key)) addSkyblockID(stack);
+                    if (event.action == InputConstants.PRESS) {
+                        if (event.isKey(uuidKey)) addUUID(stack);
+                        if (event.isKey(skyblockIdKey)) addSkyblockID(stack);
                     }
                     event.cancel();
                 }
@@ -206,7 +214,7 @@ public class ItemProtection {
     @EventHandler(priority = EventPriority.HIGHEST)
     private static void onTooltip(TooltipRenderEvent event) {
         if (instance.isActive() && !event.stack.isEmpty() && event.customData != null) {
-            if (hideTooltip.value() && !revealingTooltip) {
+            if (hideTooltip.value() && !InputConstants.isKeyDown(mc.getWindow(), InputConstants.KEY_LSHIFT)) {
                 return;
             }
             ProtectType type = getProtectType(event.stack);
@@ -255,15 +263,8 @@ public class ItemProtection {
     private static void onScreen(ScreenOpenEvent event) {
         if (instance.isActive()) {
             isSellGUI = false;
-            isSalvageGUI = event.screen.getTitle().getString().equals("Salvage Items");
-        }
-    }
-
-    @EventHandler
-    private static void onScreenClose(ScreenCloseEvent event) {
-        if (instance.isActive()) {
-            overrideActive = false;
-            revealingTooltip = false;
+            String title = event.screen.getTitle().getString();
+            isSalvageGUI = title.equals("Salvage Items") || title.equals("Draconic Sacrifice");
         }
     }
 

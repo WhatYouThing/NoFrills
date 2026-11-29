@@ -46,21 +46,21 @@ public class PhantomleafSolver {
         return ticks > 0;
     }
 
-    private static void processCandidates(PhantomleafEvent event) {
+    private static void processCandidates(float volume, Vec3 playerPos) {
         double bestDiff = Double.MAX_VALUE;
         BlockPos bestCandidate = null;
-        double calculated = (1.0 - event.volume) * 30.0;
+        double calculated = (1.0 - volume) * 30.0;
         for (double z = 0; z < 10; z++) {
             for (double x = 0; x < 10; x++) {
                 BlockPos pos = new BlockPos((int) (planterArea.get().maxX - x), 74, (int) (planterArea.get().maxZ - z));
-                double diff = Math.abs(event.playerPos.distanceTo(Vec3.atCenterOf(pos)) - calculated);
+                double diff = Math.abs(playerPos.distanceTo(Vec3.atCenterOf(pos)) - calculated);
                 if (diff < bestDiff) {
                     bestCandidate = pos;
                     bestDiff = diff;
                 }
             }
         }
-        candidateScores.computeIfAbsent(bestCandidate, v -> new AtomicInteger(0)).incrementAndGet();
+        candidateScores.computeIfAbsent(bestCandidate, _ -> new AtomicInteger(0)).incrementAndGet();
         bestCandidates.clear();
         int bestScore = correctThreshold.value();
 
@@ -88,22 +88,18 @@ public class PhantomleafSolver {
 
     @EventHandler
     private static void onSound(PlaySoundEvent event) {
-        if (instance.isActive() && event.isSound(SoundEvents.NOTE_BLOCK_BASEDRUM) && ticks > 0 && Utils.isInGarden()) {
+        if (instance.isActive() && event.isSound(SoundEvents.NOTE_BLOCK_BASEDRUM) && isSolverActive() && mc.player != null && Utils.isInGarden()) {
             if (planterArea.get() == null) {
                 PlotBorders.getCurrentPlot().ifPresent(plot ->
                         planterArea.set(AABB.encapsulatingFullBlocks(plot.center.offset(4, 8, 4), plot.center.offset(-5, 8, -5)))
                 );
             }
-
             if (event.volume() >= 0.99 && event.volume() > highestVolume) {
                 fallbackSolution = new BlockPos(mc.player.getBlockX(), 74, mc.player.getBlockZ());
                 highestVolume = event.volume();
             }
-
             if (event.pitch() > 0.6 && event.pitch() < 0.62) {
-                Vec3 playerPos = new Vec3(mc.player.position().x, 74, mc.player.position().z);
-                PhantomleafEvent phantomleafEvent = new PhantomleafEvent(event.volume(), playerPos);
-                processCandidates(phantomleafEvent);
+                processCandidates(event.volume(), new Vec3(mc.player.position().x, 74, mc.player.position().z));
             }
         }
     }
@@ -112,8 +108,7 @@ public class PhantomleafSolver {
     private static void onRender(WorldRenderEvent event) {
         if (instance.isActive() && isSolverActive() && Utils.isInGarden()) {
             if (showSoundMatch.value() && fallbackSolution != null) {
-                event.drawBeam(Vec3.atCenterOf(fallbackSolution), 5, true, colorSoundMatch.value());
-                event.drawFilled(AABB.encapsulatingFullBlocks(fallbackSolution, fallbackSolution), true, colorSoundMatch.value());
+                event.drawFilledWithBeam(AABB.encapsulatingFullBlocks(fallbackSolution, fallbackSolution), 32, true, colorSoundMatch.value());
             } else if (!bestCandidates.isEmpty()) {
                 RenderColor color;
                 if (bestCandidates.size() == 1) {
@@ -125,8 +120,7 @@ public class PhantomleafSolver {
                     color = colorUncertain.value();
                 }
                 for (BlockPos pos : bestCandidates) {
-                    event.drawBeam(Vec3.atCenterOf(pos), 5, true, color);
-                    event.drawFilled(AABB.encapsulatingFullBlocks(pos, pos), true, color);
+                    event.drawFilledWithBeam(AABB.encapsulatingFullBlocks(pos, pos), 32, true, color);
                 }
             }
         }
@@ -143,9 +137,8 @@ public class PhantomleafSolver {
 
     @EventHandler
     private static void onPacket(ReceivePacketEvent event) {
-        if (instance.isActive() && event.packet instanceof ClientboundSetSubtitleTextPacket(
-                Component text
-        ) && Utils.isInGarden()) {
+        if (instance.isActive() && event.packet instanceof ClientboundSetSubtitleTextPacket(Component text)) {
+            if (!Utils.isInGarden()) return;
             String subtitle = Utils.toPlain(text).trim();
             if (subtitle.startsWith("(") && subtitle.contains(Utils.Symbols.heart) && subtitle.endsWith(")")) {
                 ticks = 40;
@@ -163,11 +156,5 @@ public class PhantomleafSolver {
     @EventHandler
     private static void onJoin(ServerJoinEvent event) {
         cleanUp();
-    }
-
-    private record PhantomleafEvent(
-            float volume,
-            Vec3 playerPos
-    ) {
     }
 }

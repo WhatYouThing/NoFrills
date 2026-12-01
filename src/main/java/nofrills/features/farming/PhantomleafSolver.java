@@ -37,9 +37,10 @@ public class PhantomleafSolver {
     public static final SettingColor colorRadius = new SettingColor(RenderColor.fromFormat(ChatFormatting.YELLOW), "colorRadius", instance);
 
     private static final AtomicReference<AABB> planterArea = new AtomicReference<>(null);
+    private static final AtomicDouble lastDistance = new AtomicDouble();
+    private static final AtomicReference<Vec3> lastPosition = new AtomicReference<>(null);
     private static final ConcurrentHashMap<BlockPos, AtomicInteger> candidateScores = new ConcurrentHashMap<>();
     private static final ConcurrentHashSet<BlockPos> bestCandidates = new ConcurrentHashSet<>();
-    private static final AtomicDouble lastDistance = new AtomicDouble();
     private static BlockPos fallbackSolution;
     private static float highestVolume = 0.0f;
     private static int ticks = 0;
@@ -48,12 +49,12 @@ public class PhantomleafSolver {
         return ticks > 0;
     }
 
-    private static void processCandidates(float volume, Vec3 playerPos) {
+    private static void processCandidates(float volume, Vec3 soundPos) {
         AABB area = planterArea.get();
         double calculated = (1.0 - volume) * 30.0;
         BlockPos.betweenClosedStream(area)
                 .filter(pos -> area.contains(Vec3.atCenterOf(pos)))
-                .map(pos -> Pair.of(pos.immutable(), Math.abs(playerPos.distanceTo(Vec3.atCenterOf(pos)) - calculated)))
+                .map(pos -> Pair.of(pos.immutable(), Math.abs(soundPos.distanceTo(Vec3.atCenterOf(pos)) - calculated)))
                 .sorted(Comparator.comparingDouble(Pair::getValue))
                 .map(Pair::getKey)
                 .findFirst()
@@ -71,6 +72,7 @@ public class PhantomleafSolver {
             }
         }
         lastDistance.set(calculated);
+        lastPosition.set(soundPos);
     }
 
     private static void cleanUp() {
@@ -78,8 +80,9 @@ public class PhantomleafSolver {
         highestVolume = 0.0f;
         candidateScores.clear();
         bestCandidates.clear();
-        lastDistance.set(0);
         planterArea.set(null);
+        lastDistance.set(0.0);
+        lastPosition.set(null);
         ticks = 0;
     }
 
@@ -87,16 +90,17 @@ public class PhantomleafSolver {
     private static void onSound(PlaySoundEvent event) {
         if (instance.isActive() && event.isSound(SoundEvents.NOTE_BLOCK_BASEDRUM) && isSolverActive() && mc.player != null && Utils.isInGarden()) {
             if (planterArea.get() == null) {
-                PlotBorders.getCurrentPlot().ifPresent(plot ->
-                        planterArea.set(AABB.encapsulatingFullBlocks(plot.center.offset(4, 8, 4), plot.center.offset(-5, 8, -5)))
-                );
+                PlotBorders.getCurrentPlot().ifPresent(plot -> {
+                    AABB box = AABB.encapsulatingFullBlocks(plot.center.offset(4, 8, 4), plot.center.offset(-5, 8, -5));
+                    planterArea.set(box);
+                });
             }
             if (event.volume() >= 0.99 && event.volume() > highestVolume) {
-                fallbackSolution = new BlockPos(mc.player.getBlockX(), 74, mc.player.getBlockZ());
+                fallbackSolution = new BlockPos((int) Math.floor(event.pos.x), 74, (int) Math.floor(event.pos.z));
                 highestVolume = event.volume();
             }
             if (event.pitch() > 0.6 && event.pitch() < 0.62) {
-                processCandidates(event.volume(), new Vec3(mc.player.position().x, 74, mc.player.position().z));
+                processCandidates(event.volume(), event.pos);
             }
         }
     }
@@ -112,8 +116,10 @@ public class PhantomleafSolver {
                     event.drawFilledWithBeam(AABB.encapsulatingFullBlocks(pos, pos), 32, true, color);
                 }
             }
-            Vec3 playerPos = mc.player.getPosition(event.delta());
-            event.drawCircle(new Vec3(playerPos.x, 74, playerPos.z), lastDistance.get(), true, colorRadius.value());
+            Vec3 lastPos = lastPosition.get();
+            if (lastPos != null) {
+                event.drawCircle(new Vec3(lastPos.x, 74, lastPos.z), lastDistance.get(), true, colorRadius.value());
+            }
         }
     }
 

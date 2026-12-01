@@ -139,8 +139,8 @@ public class LeapOverlay {
             this.nameColor = LeapOverlay.nameColor;
             this.classColor = target.dungeonClass.equals("Empty") ? deadColor : ClassColors.getForClass(target.dungeonClass).orElse(nameColor);
             this.background = RenderColor.fromFloat(0.0f, 0.0f, 0.0f, 0.67f);
-            this.backgroundHover = RenderColor.fromFloat(this.classColor.r() * 0.33f, this.classColor.g() * 0.33f, this.classColor.b() * 0.33f, 0.67f);
-            this.border = RenderColor.fromFloat(this.classColor.r(), this.classColor.g(), this.classColor.b(), 1.0f);
+            this.backgroundHover = this.classColor.scaled(0.33f).withAlpha(0.67f);
+            this.border = this.classColor.withAlpha(1.0f);
             this.offsetX = index == 0 || index == 2 ? 0.25f : 0.55f;
             this.offsetY = index <= 1 ? 0.25f : 0.55f;
         }

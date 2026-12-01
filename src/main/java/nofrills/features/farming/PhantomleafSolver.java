@@ -1,5 +1,6 @@
 package nofrills.features.farming;
 
+import com.google.common.util.concurrent.AtomicDouble;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -33,10 +34,12 @@ public class PhantomleafSolver {
     public static final SettingInt correctThreshold = new SettingInt(2, "correctThreshold", instance);
     public static final SettingColor colorSoundMatch = new SettingColor(RenderColor.fromFormat(ChatFormatting.AQUA).withAlpha(0.5f), "colorSoundMatch", instance);
     public static final SettingColor colorUncertain = new SettingColor(RenderColor.fromFormat(ChatFormatting.YELLOW).withAlpha(0.5f), "colorUncertain", instance);
+    public static final SettingColor colorRadius = new SettingColor(RenderColor.fromFormat(ChatFormatting.YELLOW), "colorRadius", instance);
 
     private static final AtomicReference<AABB> planterArea = new AtomicReference<>(null);
     private static final ConcurrentHashMap<BlockPos, AtomicInteger> candidateScores = new ConcurrentHashMap<>();
     private static final ConcurrentHashSet<BlockPos> bestCandidates = new ConcurrentHashSet<>();
+    private static final AtomicDouble lastDistance = new AtomicDouble();
     private static BlockPos fallbackSolution;
     private static float highestVolume = 0.0f;
     private static int ticks = 0;
@@ -67,6 +70,7 @@ public class PhantomleafSolver {
                 bestCandidates.add(entry.getKey());
             }
         }
+        lastDistance.set(calculated);
     }
 
     private static void cleanUp() {
@@ -74,6 +78,7 @@ public class PhantomleafSolver {
         highestVolume = 0.0f;
         candidateScores.clear();
         bestCandidates.clear();
+        lastDistance.set(0);
         planterArea.set(null);
         ticks = 0;
     }
@@ -98,7 +103,7 @@ public class PhantomleafSolver {
 
     @EventHandler
     private static void onRender(WorldRenderEvent event) {
-        if (instance.isActive() && isSolverActive() && Utils.isInGarden()) {
+        if (instance.isActive() && isSolverActive() && mc.player != null && Utils.isInGarden()) {
             if (fallbackSolution != null) {
                 event.drawFilledWithBeam(AABB.encapsulatingFullBlocks(fallbackSolution, fallbackSolution), 32, true, colorSoundMatch.value());
             } else if (!bestCandidates.isEmpty()) {
@@ -107,6 +112,8 @@ public class PhantomleafSolver {
                     event.drawFilledWithBeam(AABB.encapsulatingFullBlocks(pos, pos), 32, true, color);
                 }
             }
+            Vec3 playerPos = mc.player.getPosition(event.delta());
+            event.drawCircle(new Vec3(playerPos.x, 74, playerPos.z), lastDistance.get(), true, colorRadius.value());
         }
     }
 

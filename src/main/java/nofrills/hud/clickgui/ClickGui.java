@@ -783,10 +783,11 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new Toggle("Hide Particles", WateringHelper.hideParticles, "Removes the particles that appear while using a watering can.")
                         ))),
                         new Module("Phantomleaf Solver", PhantomleafSolver.instance, "Helps you with harvesting the Phantomleaf Greenhouse mutation.", new SettingsScreen(
-                                new ColorPicker("Correct Highlight", PhantomleafSolver.colorCorrect, "The highlight color for the confident solution. Not always accurate."),
+                                new ColorPicker("Correct Color", PhantomleafSolver.colorCorrect, "The highlight color for the confident solution. Not always accurate."),
                                 new SliderInt("Hit Threshold", -1, 4, 1, PhantomleafSolver.correctThreshold, "Amount of solver hits to display solution. Lower to -1 to show all immediately."),
-                                new ColorPicker("Sound Match Highlight", PhantomleafSolver.colorSoundMatch, "The highlight color for the sound match. Only appears while on the correct block."),
-                                new ColorPicker("Uncertain Highlight", PhantomleafSolver.colorUncertain, "The highlight color for uncertain solver hits.")
+                                new ColorPicker("Sound Match Color", PhantomleafSolver.colorSoundMatch, "The highlight color for the sound match. Only appears while on the correct block."),
+                                new ColorPicker("Uncertain Color", PhantomleafSolver.colorUncertain, "The highlight color for uncertain solver hits."),
+                                new ColorPicker("Radius Color", PhantomleafSolver.colorRadius, "The color of the circle indicating your distance to the Phantomleaf.")
                         ))
                 )),
                 new Category("HUD", HudManager.getElements().stream().map(Module::new).toList())

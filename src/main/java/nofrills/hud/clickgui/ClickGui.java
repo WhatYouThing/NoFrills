@@ -783,12 +783,10 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new Toggle("Hide Particles", WateringHelper.hideParticles, "Removes the particles that appear while using a watering can.")
                         ))),
                         new Module("Phantomleaf Solver", PhantomleafSolver.instance, "Helps you with harvesting the Phantomleaf Greenhouse mutation.", new SettingsScreen(
-                                new ColorPicker("Correct Highlight", PhantomleafSolver.colorCorrect, "The color of highlight for confident solution."),
-                                new SliderInt("Correct Threshold", -1, 4, 1, PhantomleafSolver.correctThreshold, "Amount of solver hits to display solution. Lower to -1 to show all immediately (requires toggled uncertain solutions)."),
-                                new Toggle("Sound Match", PhantomleafSolver.showSoundMatch, "Whether to show highest volume match (likely the correct solution based on volume)."),
-                                new ColorPicker("Sound Match Highlight", PhantomleafSolver.colorSoundMatch, "The color of highlight for sound match."),
-                                new Toggle("Show Uncertain", PhantomleafSolver.showUncertain, "Whether to display uncertain solver hits (different coords with same score)."),
-                                new ColorPicker("Uncertain Highlight", PhantomleafSolver.colorUncertain, "The color of highlight for uncertain solver hits.")
+                                new ColorPicker("Correct Highlight", PhantomleafSolver.colorCorrect, "The highlight color for the confident solution. Not always accurate."),
+                                new SliderInt("Hit Threshold", -1, 4, 1, PhantomleafSolver.correctThreshold, "Amount of solver hits to display solution. Lower to -1 to show all immediately."),
+                                new ColorPicker("Sound Match Highlight", PhantomleafSolver.colorSoundMatch, "The highlight color for the sound match. Only appears while on the correct block."),
+                                new ColorPicker("Uncertain Highlight", PhantomleafSolver.colorUncertain, "The highlight color for uncertain solver hits.")
                         ))
                 )),
                 new Category("HUD", HudManager.getElements().stream().map(Module::new).toList())

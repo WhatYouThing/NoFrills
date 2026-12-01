@@ -9,14 +9,15 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import nofrills.config.Feature;
-import nofrills.config.SettingBool;
 import nofrills.config.SettingColor;
 import nofrills.config.SettingInt;
 import nofrills.events.*;
 import nofrills.misc.ConcurrentHashSet;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
+import org.apache.commons.lang3.tuple.Pair;
 
+import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -28,12 +29,10 @@ import static nofrills.Main.mc;
 public class PhantomleafSolver {
     public static final Feature instance = new Feature("phantomleafSolver");
 
-    public static final SettingColor colorCorrect = new SettingColor(RenderColor.fromArgb(0xaa55ff55), "colorCorrect", instance);
+    public static final SettingColor colorCorrect = new SettingColor(RenderColor.fromFormat(ChatFormatting.GREEN).withAlpha(0.5f), "colorCorrect", instance);
     public static final SettingInt correctThreshold = new SettingInt(2, "correctThreshold", instance);
-    public static final SettingBool showSoundMatch = new SettingBool(false, "showSoundMatch", instance);
-    public static final SettingColor colorSoundMatch = new SettingColor(RenderColor.fromArgb(0xaaafafff), "colorSoundMatch", instance);
-    public static final SettingBool showUncertain = new SettingBool(false, "showUncertain", instance);
-    public static final SettingColor colorUncertain = new SettingColor(RenderColor.fromArgb(0xaaffff55), "colorUncertain", instance);
+    public static final SettingColor colorSoundMatch = new SettingColor(RenderColor.fromFormat(ChatFormatting.AQUA).withAlpha(0.5f), "colorSoundMatch", instance);
+    public static final SettingColor colorUncertain = new SettingColor(RenderColor.fromFormat(ChatFormatting.YELLOW).withAlpha(0.5f), "colorUncertain", instance);
 
     private static final AtomicReference<AABB> planterArea = new AtomicReference<>(null);
     private static final ConcurrentHashMap<BlockPos, AtomicInteger> candidateScores = new ConcurrentHashMap<>();
@@ -47,26 +46,19 @@ public class PhantomleafSolver {
     }
 
     private static void processCandidates(float volume, Vec3 playerPos) {
-        double bestDiff = Double.MAX_VALUE;
-        BlockPos bestCandidate = null;
+        AABB area = planterArea.get();
         double calculated = (1.0 - volume) * 30.0;
-        for (double z = 0; z < 10; z++) {
-            for (double x = 0; x < 10; x++) {
-                BlockPos pos = new BlockPos((int) (planterArea.get().maxX - x), 74, (int) (planterArea.get().maxZ - z));
-                double diff = Math.abs(playerPos.distanceTo(Vec3.atCenterOf(pos)) - calculated);
-                if (diff < bestDiff) {
-                    bestCandidate = pos;
-                    bestDiff = diff;
-                }
-            }
-        }
-        candidateScores.computeIfAbsent(bestCandidate, _ -> new AtomicInteger(0)).incrementAndGet();
+        BlockPos.betweenClosedStream(area)
+                .filter(pos -> area.contains(Vec3.atCenterOf(pos)))
+                .map(pos -> Pair.of(pos.immutable(), Math.abs(playerPos.distanceTo(Vec3.atCenterOf(pos)) - calculated)))
+                .sorted(Comparator.comparingDouble(Pair::getValue))
+                .map(Pair::getKey)
+                .findFirst()
+                .ifPresent(pos -> candidateScores.computeIfAbsent(pos, _ -> new AtomicInteger(0)).incrementAndGet());
         bestCandidates.clear();
         int bestScore = correctThreshold.value();
-
         for (Map.Entry<BlockPos, AtomicInteger> entry : candidateScores.entrySet()) {
             int score = entry.getValue().get();
-
             if (score > bestScore) {
                 bestScore = score;
                 bestCandidates.clear();
@@ -107,18 +99,10 @@ public class PhantomleafSolver {
     @EventHandler
     private static void onRender(WorldRenderEvent event) {
         if (instance.isActive() && isSolverActive() && Utils.isInGarden()) {
-            if (showSoundMatch.value() && fallbackSolution != null) {
+            if (fallbackSolution != null) {
                 event.drawFilledWithBeam(AABB.encapsulatingFullBlocks(fallbackSolution, fallbackSolution), 32, true, colorSoundMatch.value());
             } else if (!bestCandidates.isEmpty()) {
-                RenderColor color;
-                if (bestCandidates.size() == 1) {
-                    color = colorCorrect.value();
-                } else {
-                    if (!showUncertain.value()) {
-                        return;
-                    }
-                    color = colorUncertain.value();
-                }
+                RenderColor color = bestCandidates.size() == 1 ? colorCorrect.value() : colorUncertain.value();
                 for (BlockPos pos : bestCandidates) {
                     event.drawFilledWithBeam(AABB.encapsulatingFullBlocks(pos, pos), 32, true, color);
                 }

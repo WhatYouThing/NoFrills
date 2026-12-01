@@ -12,9 +12,7 @@ import nofrills.events.WorldRenderEvent;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
+import java.util.*;
 import java.util.function.Supplier;
 
 import static nofrills.Main.mc;
@@ -74,6 +72,14 @@ public class PlotBorders {
         return new HashSet<>();
     }
 
+    public static Optional<Plot> getCurrentPlot() {
+        HashSet<String> infestedPlots = getInfestedPlots();
+        return plotData.get().entrySet().stream()
+                .filter(e -> !infestedPlots.contains(e.getKey()) && e.getValue().isPlayerAbove())
+                .findFirst()
+                .map(Map.Entry::getValue);
+    }
+
     @EventHandler
     private static void onRender(WorldRenderEvent event) {
         if (instance.isActive() && Utils.isInGarden()) {
@@ -87,9 +93,7 @@ public class PlotBorders {
                 });
             }
             if (current.value()) {
-                plotData.get().entrySet().stream()
-                        .filter(e -> !infestedPlots.contains(e.getKey()) && e.getValue().isPlayerAbove())
-                        .forEach(e -> e.getValue().submitBorders(queue, BorderType.Current));
+                getCurrentPlot().ifPresent(p -> p.submitBorders(queue, BorderType.Current));
             }
             if (all.value()) {
                 plotData.get().entrySet().stream()

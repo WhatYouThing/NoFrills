@@ -137,10 +137,11 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new Toggle("Recipe Book", NoRender.recipeBook, "Removes the recipe book button from the inventory."),
                                 new Toggle("Selected Item Name", NoRender.selectedItemName, "Hides the selected item name text which appears above the hotbar."),
                                 new Toggle("Dead Entities", NoRender.deadEntities, "Hides entities that are in their death animation, and their health bars (if applicable)."),
-                                new Toggle("Dead Poof", NoRender.deadPoof, "Tries to hide the death \"poof\" particles that appear after a dead entity is deleted."),
+                                new Toggle("Dead Poof", NoRender.deadPoof, "Tries to hide the poof particles that appear once a dead entity despawns."),
                                 new Toggle("Lightning", NoRender.lightning, "Hides lightning strikes."),
                                 new Toggle("Falling Blocks", NoRender.fallingBlocks, "Hides falling block entities such as sand."),
                                 new Toggle("Entity Fire", NoRender.entityFire, "Hides the fire effect that appears on burning mobs."),
+                                new Toggle("Entity Glow", NoRender.entityGlow, "Prevents the entity glow effect from working. Might not work correctly with features from other mods."),
                                 new Toggle("Mage Beam", NoRender.mageBeam, "Prevents the server from spawning the Mage Beam particles in Dungeons."),
                                 new Toggle("Ice Spray", NoRender.iceSpray, "Prevents the server from spawning the Ice Spray Wand particles."),
                                 new Toggle("Powder Coating", NoRender.powderCoating, "Prevents the server from spawning Divan's Powder Coating particles on your armor."),
@@ -778,7 +779,13 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new Toggle("Better Visibility", WateringHelper.betterVisibility, "Makes the crop water levels more visible by replacing them with seethrough text."),
                                 new Toggle("Hide Particles", WateringHelper.hideParticles, "Removes the particles that appear while using a watering can.")
                         ))),
-                        new Module("Phantomleaf Solver", PhantomleafSolver.instance, "Helps you with harvesting the Phantomleaf Greenhouse mutation.")
+                        new Module("Phantomleaf Solver", PhantomleafSolver.instance, "Helps you with harvesting the Phantomleaf Greenhouse mutation.", new SettingsScreen(
+                                new ColorPicker("Correct Color", PhantomleafSolver.colorCorrect, "The highlight color for the confident solution. Not always accurate."),
+                                new SliderInt("Hit Threshold", -1, 4, 1, PhantomleafSolver.correctThreshold, "Amount of solver hits to display solution. Lower to -1 to show all immediately."),
+                                new ColorPicker("Sound Match Color", PhantomleafSolver.colorSoundMatch, "The highlight color for the sound match. Only appears while on the correct block."),
+                                new ColorPicker("Uncertain Color", PhantomleafSolver.colorUncertain, "The highlight color for uncertain solver hits."),
+                                new ColorPicker("Radius Color", PhantomleafSolver.colorRadius, "The color of the circle indicating your distance to the Phantomleaf.")
+                        ))
                 )),
                 new Category("HUD", HudManager.getElements().stream().map(Module::new).toList())
         );
@@ -793,7 +800,7 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
         ButtonComponent editor = UIComponents.button(Component.literal("HUD Editor").withColor(0xffffff), _ -> mc.gui.setScreen(new HudEditorScreen()));
         editor.renderer(SettingsScreen.buttonRenderer)
                 .positioning(Positioning.absolute(240, 0))
-                .verticalSizing(Sizing.fixed(18))
+                .sizing(Sizing.fixed(60), Sizing.fixed(18))
                 .margins(Insets.top(3));
         this.searchBox = new FlatTextbox(Sizing.fixed(100));
         this.searchBox.setSuggestion("Search...");

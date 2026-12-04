@@ -2,9 +2,12 @@ package nofrills.misc;
 
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.EventPriority;
+import net.minecraft.core.Holder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.animal.wolf.WolfVariant;
+import net.minecraft.world.entity.animal.wolf.WolfVariants;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.monster.EnderMan;
@@ -31,12 +34,42 @@ import static nofrills.Main.mc;
 
 @EventListener
 public class SlayerUtil {
-    public static final SlayerBoss REVENANT = new SlayerBoss("Revenant Horror", List.of("Revenant Horror", "Atoned Horror"), ent -> ent instanceof Zombie);
-    public static final SlayerBoss TARANTULA = new SlayerBoss("Tarantula Broodfather", List.of("Tarantula Broodfather", "Conjoined Brood"), ent -> ent instanceof Spider && !(ent instanceof CaveSpider));
-    public static final SlayerBoss SVEN = new SlayerBoss("Sven Packmaster", List.of("Sven Packmaster"), ent -> ent instanceof Wolf);
-    public static final SlayerBoss VOIDGLOOM = new SlayerBoss("Voidgloom Seraph", List.of("Voidgloom Seraph"), ent -> ent instanceof EnderMan);
-    public static final SlayerBoss VAMPIRE = new SlayerBoss("Riftstalker Bloodfiend", List.of("Bloodfiend"), ent -> ent instanceof Player player && !Utils.isPlayer(player));
-    public static final SlayerBoss BLAZE = new SlayerBoss("Inferno Demonlord", List.of("Inferno Demonlord", "ⓉⓎⓅⒽⓄⒺⓊⓈ", "ⓆⓊⒶⓏⒾⒾ"), ent -> ent instanceof Blaze || ent instanceof ZombifiedPiglin || ent instanceof WitherSkeleton);
+    public static final SlayerBoss REVENANT = new SlayerBoss(
+            "Revenant Horror",
+            List.of("Revenant Horror", "Atoned Horror"),
+            ent -> ent instanceof Zombie
+    );
+    public static final SlayerBoss TARANTULA = new SlayerBoss(
+            "Tarantula Broodfather",
+            List.of("Tarantula Broodfather", "Conjoined Brood"),
+            ent -> ent instanceof Spider && !(ent instanceof CaveSpider)
+    );
+    public static final SlayerBoss SVEN = new SlayerBoss(
+            "Sven Packmaster",
+            List.of("Sven Packmaster", "Packmaster Soul"),
+            ent -> {
+                if (ent instanceof Wolf wolf && !wolf.isBaby()) {
+                    Holder<WolfVariant> variant = wolf.getVariant();
+                    return variant.is(WolfVariants.DEFAULT) || variant.is(WolfVariants.SNOWY);
+                }
+                return false;
+            }
+    );
+    public static final SlayerBoss VOIDGLOOM = new SlayerBoss(
+            "Voidgloom Seraph",
+            List.of("Voidgloom Seraph"),
+            ent -> ent instanceof EnderMan
+    );
+    public static final SlayerBoss VAMPIRE = new SlayerBoss(
+            "Riftstalker Bloodfiend",
+            List.of("Bloodfiend"),
+            ent -> ent instanceof Player player && !Utils.isPlayer(player)
+    );
+    public static final SlayerBoss BLAZE = new SlayerBoss(
+            "Inferno Demonlord",
+            List.of("Inferno Demonlord", "ⓉⓎⓅⒽⓄⒺⓊⓈ", "ⓆⓊⒶⓏⒾⒾ"),
+            ent -> ent instanceof Blaze || ent instanceof ZombifiedPiglin || ent instanceof WitherSkeleton
+    );
     public static final List<SlayerBoss> bossList = List.of(REVENANT, TARANTULA, SVEN, VOIDGLOOM, VAMPIRE, BLAZE);
 
     private static final Pattern bossTimerRegex = Pattern.compile(".*[0-9][0-9]:[0-9][0-9].*");
@@ -103,20 +136,21 @@ public class SlayerUtil {
     }
 
     public static ArmorStand getTimerEntity() {
-        return getCurrentBoss().map(b -> b.getValue().timer().get()).orElse(null);
+        return getCurrentBoss().map(b -> b.getValue().timer.get()).orElse(null);
     }
 
     public static ArmorStand getNameEntity() {
-        return getCurrentBoss().map(b -> b.getValue().name().get()).orElse(null);
+        return getCurrentBoss().map(b -> b.getValue().name.get()).orElse(null);
     }
 
     public static LivingEntity getBossEntity() {
-        return getCurrentBoss().map(b -> b.getValue().boss().get()).orElse(null);
+        return getCurrentBoss().map(b -> b.getValue().boss.get()).orElse(null);
     }
 
     public static Optional<Map.Entry<Entity, CurrentBoss>> getCurrentBoss() {
         if (mc.player == null) return Optional.empty();
         return bossCache.get().stream()
+                .filter(b -> b.getValue().isMainBoss())
                 .min(Comparator.comparingDouble(b -> b.getKey().distanceTo(mc.player)));
     }
 
@@ -160,23 +194,25 @@ public class SlayerUtil {
         }
     }
 
-    public record CurrentBoss(AtomicReference<ArmorStand> timer, AtomicReference<ArmorStand> name,
-                              AtomicReference<LivingEntity> boss) {
+    public static class CurrentBoss {
+        public final AtomicReference<ArmorStand> timer = new AtomicReference<>();
+        public final AtomicReference<ArmorStand> name = new AtomicReference<>();
+        public final AtomicReference<LivingEntity> boss = new AtomicReference<>();
 
-        public CurrentBoss() {
-            this(new AtomicReference<>(), new AtomicReference<>(), new AtomicReference<>());
+        public boolean isMainBoss() {
+            return this.timer.get() != null || this.name.get() != null || this.boss.get() != null;
         }
 
         public void setTimer(Entity timer) {
-            this.timer().set((ArmorStand) timer);
+            this.timer.set((ArmorStand) timer);
         }
 
         public void setName(Entity name) {
-            this.name().set((ArmorStand) name);
+            this.name.set((ArmorStand) name);
         }
 
         public void setBoss(Entity boss) {
-            this.boss().set((LivingEntity) boss);
+            this.boss.set((LivingEntity) boss);
         }
     }
 

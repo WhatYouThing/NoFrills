@@ -22,14 +22,15 @@ public class KillTimer {
     @EventHandler
     private static void onMessage(ChatMsgEvent event) {
         if (instance.isActive()) {
-            if (SlayerUtil.isSpawnedMessage(event.messagePlain)) {
-                spawnedAt.set(Instant.now().toEpochMilli());
-            }
-            if (SlayerUtil.isQuestCompleteMessage(event.messagePlain)) {
+            if (SlayerUtil.isQuestCompleteMessage(event.msg()) || SlayerUtil.isBossCocoonedMessage(event.msg())) {
                 long time = Instant.now().toEpochMilli() - spawnedAt.get();
+                if (time <= 0) return;
                 Utils.infoRaw(Component.literal("Slayer boss took " + Utils.formatDecimal(time * 0.001) + "s ").withStyle(ChatFormatting.GREEN)
                         .append(Component.literal("to kill.").withStyle(ChatFormatting.GREEN))
                 );
+            }
+            if (SlayerUtil.isSpawnedMessage(event.messagePlain) || SlayerUtil.isBossCocoonedMessage(event.msg())) {
+                spawnedAt.set(Instant.now().toEpochMilli());
             }
         }
     }

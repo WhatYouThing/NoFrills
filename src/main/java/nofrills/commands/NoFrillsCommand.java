@@ -263,6 +263,9 @@ public class NoFrillsCommand {
             })).then(literal("dumpScoreboard").executes(context -> {
                 DebugStuff.dumpScoreboard();
                 return SINGLE_SUCCESS;
+            })).then(literal("dumpHeldItem").executes(context -> {
+                DebugStuff.dumpHeldItem();
+                return SINGLE_SUCCESS;
             })).then(literal("printVersion").executes(context -> {
                 Utils.infoFormat("mc: {}, mod: {}", SharedConstants.getCurrentVersion().name(), Utils.getModContainer().getMetadata().getVersion().getFriendlyString());
                 return SINGLE_SUCCESS;

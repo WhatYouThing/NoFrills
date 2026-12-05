@@ -13,6 +13,9 @@ import com.mojang.authlib.minecraft.MinecraftSessionService;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
 import com.mojang.blaze3d.platform.InputConstants;
+import io.wispforest.endec.format.gson.GsonDeserializer;
+import io.wispforest.endec.format.gson.GsonSerializer;
+import io.wispforest.owo.serialization.endec.MinecraftEndecs;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.ChatFormatting;
@@ -659,6 +662,22 @@ public class Utils {
         Multimap<String, Property> properties = ImmutableMultimap.of("textures", new Property("textures", texturePayload));
         GameProfile gameProfile = new GameProfile(UUID.nameUUIDFromBytes(texturePayload.getBytes()), "", new PropertyMap(properties));
         return ResolvableProfile.createResolved(gameProfile);
+    }
+
+    public static ItemStack deserializeStack(JsonElement nbt) {
+        try {
+            return MinecraftEndecs.ITEM_STACK.decodeFully(GsonDeserializer::of, nbt);
+        } catch (Exception _) {
+            return ItemStack.EMPTY;
+        }
+    }
+
+    public static JsonElement serializeStack(ItemStack stack) {
+        try {
+            return MinecraftEndecs.ITEM_STACK.encodeFully(GsonSerializer::of, stack);
+        } catch (Exception _) {
+            return new JsonObject();
+        }
     }
 
     public static List<Component> getLoreText(ItemStack stack) {

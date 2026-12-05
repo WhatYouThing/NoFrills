@@ -11,13 +11,16 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import nofrills.config.Feature;
 import nofrills.config.SettingInt;
 import nofrills.config.SettingJson;
@@ -28,7 +31,6 @@ import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
 import org.apache.commons.lang3.tuple.Pair;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -56,7 +58,7 @@ public class InventoryButtons {
     }
 
     private static JsonObject fillDefaults(JsonObject object) {
-        List<Pair<String, JsonPrimitive>> values = List.of(
+        List<Pair<String, JsonElement>> values = List.of(
                 Pair.of("x", new JsonPrimitive((mc.mouseHandler.getScaledXPos(mc.getWindow()) - 10) / mc.getWindow().getGuiScaledWidth())),
                 Pair.of("y", new JsonPrimitive((mc.mouseHandler.getScaledYPos(mc.getWindow()) - 10) / mc.getWindow().getGuiScaledHeight())),
                 Pair.of("uniform", new JsonPrimitive(true)),
@@ -64,11 +66,7 @@ public class InventoryButtons {
                 Pair.of("scaleY", new JsonPrimitive(1.0)),
                 Pair.of("command", new JsonPrimitive("")),
                 Pair.of("tooltip", new JsonPrimitive("Inventory Button")),
-                Pair.of("model", new JsonPrimitive("")),
-                Pair.of("itemId", new JsonPrimitive("")),
-                Pair.of("customModel", new JsonPrimitive("")),
-                Pair.of("textures", new JsonPrimitive("")),
-                Pair.of("glint", new JsonPrimitive(false)),
+                Pair.of("stack", new JsonObject()),
                 Pair.of("inventoryOnly", new JsonPrimitive(false)),
                 Pair.of("snapPosition", new JsonPrimitive(true)),
                 Pair.of("style", new JsonPrimitive(InventoryButtonStyle.Vanilla.name())),
@@ -76,7 +74,31 @@ public class InventoryButtons {
                 Pair.of("colorBorder", new JsonPrimitive(RenderColor.NF_BLUE.argb())),
                 Pair.of("colorBorderHover", new JsonPrimitive(RenderColor.WHITE.argb()))
         );
-        for (Pair<String, JsonPrimitive> value : values) {
+        if (object.has("model")) {
+            String itemId = object.get("itemId").getAsString();
+            String customModel = object.get("customModel").getAsString();
+            String textures = object.get("textures").getAsString();
+            ItemStack stack = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(object.get("model").getAsString())).getDefaultInstance().copy();
+            if (stack.is(Items.PLAYER_HEAD) && !textures.isEmpty()) {
+                stack.set(DataComponents.PROFILE, Utils.toResolvableProfile(textures));
+            }
+            if (!itemId.isEmpty()) {
+                CompoundTag tag = new CompoundTag();
+                tag.put("id", StringTag.valueOf(itemId));
+                stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+            }
+            if (!customModel.isEmpty()) {
+                stack.set(DataComponents.ITEM_MODEL, Identifier.tryParse(customModel));
+            }
+            stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, object.get("glint").getAsBoolean());
+            object.remove("model");
+            object.remove("itemId");
+            object.remove("customModel");
+            object.remove("textures");
+            object.remove("glint");
+            object.add("stack", Utils.serializeStack(stack));
+        }
+        for (Pair<String, JsonElement> value : values) {
             if (!object.has(value.getKey())) {
                 object.add(value.getKey(), value.getValue());
             }
@@ -109,30 +131,13 @@ public class InventoryButtons {
                     }
                     widget.unlockPosition = !widget.unlockPosition;
                 } else if (hoveredSlot != null) {
-                    ItemStack stack = hoveredSlot.getItem();
-                    if (!stack.isEmpty()) {
-                        String id = Utils.getSkyblockId(stack);
-                        Identifier model = stack.get(DataComponents.ITEM_MODEL);
-                        Optional<String> payload = Utils.getTexturePayload(stack);
-                        List<Pair<String, String>> buttons = new ArrayList<>();
-                        if (!id.isEmpty()) buttons.add(Pair.of("[SKYBLOCK ID]", id));
-                        if (model != null) buttons.add(Pair.of("[ITEM MODEL]", model.toString()));
-                        payload.ifPresent(string -> buttons.add(Pair.of("[HEAD TEXTURES]", string)));
-                        MutableComponent msg = Component.literal("Copy options for ").withStyle(ChatFormatting.GREEN)
-                                .append(stack.getHoverName())
-                                .append(Component.literal(": ").withStyle(ChatFormatting.GREEN));
-                        if (buttons.isEmpty()) {
-                            msg.append(Component.literal("None").withStyle(ChatFormatting.GRAY));
-                        } else {
-                            for (Pair<String, String> button : buttons) {
-                                msg.append(Component.literal(" " + button.getKey()).withStyle(s -> s
-                                        .withClickEvent(new ClickEvent.CopyToClipboard(button.getValue()))
-                                        .applyFormats(ChatFormatting.YELLOW, ChatFormatting.BOLD)
-                                ));
-                            }
-                        }
-                        Utils.infoRaw(msg);
-                    }
+                    mc.keyboardHandler.setClipboard(Utils.serializeStack(hoveredSlot.getItem()).toString());
+                    Utils.infoRaw(Component.literal("Item copied to clipboard.").withStyle(ChatFormatting.GREEN)
+                            .append(Component.literal("\n- Paste the item to a button by clicking the \"Paste Item\" option.")
+                                    .withStyle(ChatFormatting.GRAY)
+                            )
+                    );
+                    Utils.playSound(SoundEvents.NOTE_BLOCK_PLING, 1.0f, 1.0f);
                 } else {
                     data.edit(object -> {
                         if (!object.has("buttons")) {

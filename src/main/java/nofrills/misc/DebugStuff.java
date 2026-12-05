@@ -147,6 +147,10 @@ public class DebugStuff {
         }
     }
 
+    public static void dumpHeldItem() {
+        Utils.info(Utils.serializeStack(Utils.getHeldItem()).toString());
+    }
+
     public static void toggleLogSounds() {
         logSounds = !logSounds;
         if (logSounds) {

@@ -11,15 +11,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
 import org.jspecify.annotations.NonNull;
@@ -59,29 +53,13 @@ public final class InventoryButtonWidget extends ImageButton {
     }
 
     public static InventoryButtonWidget of(JsonObject buttonObject, AbstractContainerScreen<?> container) {
-        String model = buttonObject.get("model").getAsString();
-        String itemId = buttonObject.get("itemId").getAsString();
-        String customModel = buttonObject.get("customModel").getAsString();
-        String textures = buttonObject.get("textures").getAsString();
         String command = buttonObject.get("command").getAsString();
         String tooltip = buttonObject.get("tooltip").getAsString();
         double posX = buttonObject.get("x").getAsDouble() * mc.getWindow().getGuiScaledWidth();
         double posY = buttonObject.get("y").getAsDouble() * mc.getWindow().getGuiScaledHeight();
         double scaleX = buttonObject.get("scaleX").getAsDouble();
         double scaleY = buttonObject.get("scaleY").getAsDouble();
-        ItemStack stack = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(model)).getDefaultInstance().copy();
-        if (stack.is(Items.PLAYER_HEAD) && !textures.isEmpty()) {
-            stack.set(DataComponents.PROFILE, Utils.toResolvableProfile(textures));
-        }
-        if (!itemId.isEmpty()) {
-            CompoundTag tag = new CompoundTag();
-            tag.put("id", StringTag.valueOf(itemId));
-            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-        }
-        if (!customModel.isEmpty()) {
-            stack.set(DataComponents.ITEM_MODEL, Identifier.tryParse(customModel));
-        }
-        stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, buttonObject.get("glint").getAsBoolean());
+        ItemStack stack = Utils.deserializeStack(buttonObject.get("stack"));
         double finalY = buttonObject.get("snapPosition").getAsBoolean() && intersectsGui(posX, posY, scaleX, scaleY, container)
                 ? Utils.getClosest(posY, Math.floor(container.topPos - 20 * scaleX) - 1, container.topPos + container.imageHeight)
                 : posY;

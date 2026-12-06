@@ -1,6 +1,7 @@
 package nofrills.features.general.inventorybuttons;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -9,13 +10,16 @@ import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import nofrills.hud.InnerSettingsScreen;
 import nofrills.hud.clickgui.components.FlatSlider;
 import nofrills.hud.clickgui.components.PlainLabel;
 import nofrills.hud.clickgui.settings.*;
 import nofrills.misc.RenderColor;
+import nofrills.misc.Utils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,10 +41,8 @@ public class InventoryButtonSettingsScreen extends InnerSettingsScreen {
         list.add(buildCommandSetting(buttonObject));
         list.add(buildTooltipSetting(buttonObject));
         list.add(buildModelSetting(buttonObject));
-        list.add(buildItemIdSetting(buttonObject));
-        list.add(buildCustomModelSetting(buttonObject));
-        list.add(buildTexturesSetting(buttonObject));
         list.add(buildGlintSetting(buttonObject));
+        list.add(buildStackSetting(buttonObject, widget, previous));
         list.add(buildInventoryOnlySetting(buttonObject));
         list.add(buildSnapPositionSetting(buttonObject));
         list.add(buildStyleSetting(buttonObject, widget));
@@ -129,64 +131,76 @@ public class InventoryButtonSettingsScreen extends InnerSettingsScreen {
     protected static FlowLayout buildModelSetting(JsonObject buttonObject) {
         return new TextInput(
                 "Item Model",
-                buttonObject.get("model").getAsString(),
+                buttonObject.get("stack").getAsJsonObject().has("id")
+                        ? buttonObject.get("stack").getAsJsonObject().get("id").getAsString()
+                        : "",
                 "",
                 "The identifier of the item to display on top of this inventory button.\nExamples: tnt, diamond_sword, purple_dye, ender_chest, bone.",
-                s -> buttonObject.addProperty("model", s)
+                s -> {
+                    Identifier identifier = Identifier.tryParse(s);
+                    if (identifier != null) {
+                        buttonObject.get("stack").getAsJsonObject().addProperty("id", identifier.toString());
+                    }
+                }
         );
     }
 
-    protected static FlowLayout buildItemIdSetting(JsonObject buttonObject) {
-        return new TextInput(
-                "Item ID",
-                buttonObject.get("itemId").getAsString(),
-                "",
-                "The Skyblock ID of the item displayed on top of this inventory button.\nThis option has no effect on the item itself and it exists purely for resource pack compatibility.",
-                s -> buttonObject.addProperty("itemId", s)
-        );
+    private static boolean getGlintValue(JsonObject buttonObject) {
+        JsonObject stack = buttonObject.get("stack").getAsJsonObject();
+        if (stack.has("components")) {
+            JsonObject components = stack.get("components").getAsJsonObject();
+            return components.has("minecraft:enchantment_glint_override")
+                    && components.get("minecraft:enchantment_glint_override").getAsBoolean();
+        }
+        return false;
     }
 
-    protected static FlowLayout buildCustomModelSetting(JsonObject buttonObject) {
-        return new TextInput(
-                "Custom Model",
-                buttonObject.get("customModel").getAsString(),
-                "",
-                "The custom texture identifier to display. This option can be used to import textures from the official Skyblock resource pack.",
-                s -> buttonObject.addProperty("customModel", s)
-        );
-    }
-
-    protected static FlowLayout buildTexturesSetting(JsonObject buttonObject) {
-        FlowLayout layout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-        layout.padding(Insets.of(5)).horizontalAlignment(HorizontalAlignment.LEFT);
-        PlainLabel label = new PlainLabel(Component.literal("Head Textures").withColor(0xffffff));
-        label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
-        label.tooltip(Component.literal("Allows you to apply custom head textures to this button. Only works if the item model is player_head."));
-        ButtonComponent copyButton = UIComponents.button(Component.literal("Copy").withColor(0xffffff), _ ->
-                mc.keyboardHandler.setClipboard(buttonObject.get("textures").getAsString())
-        );
-        copyButton.renderer(buttonRenderer);
-        copyButton.tooltip(Component.literal("Copies the current head textures payload.")).margins(Insets.of(0, 0, 0, 5));
-        ButtonComponent pasteButton = UIComponents.button(Component.literal("Paste").withColor(0xffffff), _ ->
-                buttonObject.addProperty("textures", mc.keyboardHandler.getClipboard())
-        );
-        pasteButton.renderer(buttonRenderer);
-        pasteButton.tooltip(Component.literal("Pastes the head textures payload.")).margins(Insets.of(0, 0, 0, 5));
-        layout.child(label);
-        layout.child(copyButton);
-        layout.child(pasteButton);
-        layout.child(buildResetButton(_ -> buttonObject.addProperty("textures", "")));
-        return layout;
+    private static void setGlintValue(JsonObject buttonObject, boolean value) {
+        JsonObject stack = buttonObject.get("stack").getAsJsonObject();
+        if (!stack.has("components")) {
+            stack.add("components", new JsonObject());
+        }
+        stack.get("components").getAsJsonObject().addProperty("minecraft:enchantment_glint_override", value);
     }
 
     protected static FlowLayout buildGlintSetting(JsonObject buttonObject) {
         return new Toggle(
                 "Glint",
-                buttonObject.get("glint").getAsBoolean(),
+                getGlintValue(buttonObject),
                 false,
                 "Applies the glint effect to the item model displayed on this inventory button.",
-                b -> buttonObject.addProperty("glint", b)
+                b -> setGlintValue(buttonObject, b)
         );
+    }
+
+    protected static FlowLayout buildStackSetting(JsonObject buttonObject, InventoryButtonWidget widget, Screen previous) {
+        FlowLayout layout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+        layout.padding(Insets.of(5)).horizontalAlignment(HorizontalAlignment.LEFT);
+        PlainLabel label = new PlainLabel(Component.literal("Item Stack").withColor(0xffffff));
+        label.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
+        label.tooltip(Component.literal("Allows you to paste an existing item onto this inventory button."));
+        ButtonComponent copyButton = UIComponents.button(Component.literal("Copy Item").withColor(0xffffff), _ ->
+                mc.keyboardHandler.setClipboard(buttonObject.get("stack").toString())
+        );
+        copyButton.renderer(buttonRenderer);
+        copyButton.tooltip(Component.literal("Copies the current item payload.")).margins(Insets.of(0, 0, 0, 5));
+        ButtonComponent pasteButton = UIComponents.button(Component.literal("Paste Item").withColor(0xffffff), _ -> {
+            try {
+                JsonObject json = JsonParser.parseString(mc.keyboardHandler.getClipboard()).getAsJsonObject();
+                buttonObject.add("stack", json);
+                Utils.infoRaw(Component.literal("Item pasted successfully.").withStyle(ChatFormatting.GREEN));
+                mc.gui.setScreen(of(widget, previous));
+            } catch (Exception _) {
+                Utils.infoRaw(Component.literal("Item pasting failed, could not parse data from the clipboard.").withStyle(ChatFormatting.RED));
+            }
+        });
+        pasteButton.renderer(buttonRenderer);
+        pasteButton.tooltip(Component.literal("Pastes the copied item payload.")).margins(Insets.of(0, 0, 0, 5));
+        layout.child(label);
+        layout.child(copyButton);
+        layout.child(pasteButton);
+        layout.child(buildResetButton(_ -> buttonObject.add("stack", new JsonObject())));
+        return layout;
     }
 
     protected static FlowLayout buildInventoryOnlySetting(JsonObject buttonObject) {

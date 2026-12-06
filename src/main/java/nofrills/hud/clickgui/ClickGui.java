@@ -240,7 +240,7 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new ColorPicker("Overlay Color", SlotLocking.color, "The color of the locked overlay")
                         ))),
                         new Module("Inventory Buttons", InventoryButtons.instance, "Allows you to add custom command buttons to container screens.", new SettingsScreen(
-                                new Keybind("Manage Key", InventoryButtons.manageKey, "The key to manage your inventory buttons.\n\nWhen hovered over an existing inventory button: Locks/unlocks button position and scale.\nWhen hovered over a container slot: Sends button in chat to copy specific item properties.\nWhen not hovered over anything: Creates a new button at the cursor's position."),
+                                new Keybind("Edit Key", InventoryButtons.manageKey, "The key to add/edit your inventory buttons.\n\nWhen hovered over an existing inventory button: Locks/unlocks button position and scale.\nWhen hovered over an item: Copies the item allowing it to be pasted to a button.\nWhen not hovered over anything: Creates a new button at the cursor's position."),
                                 new SliderInt("Grid Precision", 1, 20, 1, InventoryButtons.gridPrecision, "The precision of the grid snapping calculation while dragging buttons around.")
                         ))
                 )),

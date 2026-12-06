@@ -20,7 +20,7 @@ public class SlayerMinibossAlert {
     public static final SettingTitle title = new SettingTitle("{name}", 0, 40, 0, false, "title", instance);
     public static final SettingSound sound = new SettingSound(SoundEvents.NOTE_BLOCK_PLING, 1.0, 0.0, "sound", instance);
 
-    private static final Pattern pattern = Pattern.compile("SLAYER MINIBOSS! The (?<name>.*) spawned!");
+    private static final Pattern pattern = Pattern.compile("(?:SLAYER |)MINIBOSS! (?:The|A|An) (?<name>.*) spawned!");
 
     @EventHandler
     private static void onMessage(ChatMsgEvent event) {

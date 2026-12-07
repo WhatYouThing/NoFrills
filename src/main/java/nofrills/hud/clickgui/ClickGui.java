@@ -55,14 +55,8 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
     public int mouseX = 0;
     public int mouseY = 0;
 
-    @Override
-    protected @NotNull OwoUIAdapter<FlowLayout> createAdapter() {
-        return OwoUIAdapter.create(this, UIContainers::verticalFlow);
-    }
-
-    @Override
-    protected void build(FlowLayout root) {
-        this.categories = Lists.newArrayList(
+    public static List<Category> buildCategories() {
+        return Lists.newArrayList(
                 new Category("General", List.of(
                         new Module("Auto Sprint", AutoSprint.instance, "Essentially Toggle Sprint, but always active.", new SettingsScreen(List.of(
                                 new Toggle("Water Check", AutoSprint.waterCheck, "Prevents Auto Sprint from working while you are in water.")
@@ -792,6 +786,16 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                 )),
                 new Category("HUD", HudManager.getElements().stream().map(Module::new).toList())
         );
+    }
+
+    @Override
+    protected @NotNull OwoUIAdapter<FlowLayout> createAdapter() {
+        return OwoUIAdapter.create(this, UIContainers::verticalFlow);
+    }
+
+    @Override
+    protected void build(FlowLayout root) {
+        this.categories = buildCategories();
         root.surface(Surface.VANILLA_TRANSLUCENT).alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
         FlowLayout header = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
         header.surface(Surface.flat(RenderColor.DARK_GRAY.scaled(0.25f).argb()))

@@ -16,6 +16,7 @@ import nofrills.misc.Utils;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
@@ -26,6 +27,7 @@ public class StreamerMode {
     public static final Feature instance = new Feature("streamerMode");
 
     public static final SettingString baseName = new SettingString("nostrils-{}{}{}{}", "baseName", instance);
+    public static final SettingString lobbyReplacement = new SettingString("[REDACTED]", "lobbyReplacement", instance);
     public static final SettingString currentNick = new SettingString("", "currentNick", instance);
 
     public static final Supplier<Supplier<PlayerSkin>> skinSupplier = () -> mc.getSkinManager().createLookup(
@@ -47,9 +49,7 @@ public class StreamerMode {
             .weakKeys()
             .maximumSize(10000L)
             .build();
-    private static final Cache<String, Object> lobbyCache = CacheBuilder.newBuilder()
-            .maximumSize(10L)
-            .build();
+    private static final CopyOnWriteArrayList<String> lobbyCache = new CopyOnWriteArrayList<>();
     private static final ConcurrentHashMap<String, String> playerToNick = new ConcurrentHashMap<>();
     private static final Random random = new Random();
 
@@ -76,30 +76,27 @@ public class StreamerMode {
     }
 
     public static boolean isActive() {
-        if (instance.isActive()) {
-            return !currentNick.value().isBlank() && Utils.isInSkyblock() && !instancedIslands.contains(SkyblockData.getArea());
-        }
-        return false;
+        return instance.isActive() && !currentNick.value().isBlank() && Utils.isInSkyblock() && !instancedIslands.contains(SkyblockData.getArea());
     }
 
     public static Optional<String> replaceIfNeeded(String text) {
         try {
             return replacementCache.get(text, () -> {
                 String lower = Utils.toLower(text);
-                if (lower.contains(Utils.toLower(currentNick.value()))) {
-                    return Optional.of(text.replaceAll("(?i)" + currentNick.value(), mc.getUser().getName()));
+                String current = currentNick.value().trim();
+                if (lower.contains(Utils.toLower(current))) {
+                    return Optional.of(text.replaceAll("(?i)" + current, mc.getUser().getName()));
                 }
                 for (Map.Entry<String, String> entry : playerToNick.entrySet()) {
                     if (lower.contains(entry.getKey())) {
                         return Optional.of(text.replaceAll("(?i)" + entry.getKey(), entry.getValue()));
                     }
                 }
-                for (String lobbyID : lobbyCache.asMap().keySet()) {
+                for (String lobbyID : lobbyCache) {
                     for (String prefix : lobbyPrefixes) {
                         String id = prefix + lobbyID;
                         if (text.contains(id)) {
-                            lobbyCache.put(lobbyID, new Object()); // refresh entry expiry time
-                            return Optional.of(text.replace(id, "[REDACTED]"));
+                            return Optional.of(text.replace(id, lobbyReplacement.value()));
                         }
                     }
                 }
@@ -114,7 +111,7 @@ public class StreamerMode {
     private static void onPlayerJoined(PlayerJoinedEvent event) {
         if (instance.isActive() && event.isRealPlayer()) {
             String name = event.entry.getProfile().name();
-            if (name.equals(currentNick.value())) return;
+            if (name.equals(currentNick.value().trim())) return;
             String lower = Utils.toLower(name);
             if (!playerToNick.containsKey(lower)) {
                 playerToNick.put(lower, generateNick());
@@ -131,26 +128,23 @@ public class StreamerMode {
 
     @EventHandler
     private static void onChat(ChatMsgEvent event) {
-        if (instance.isActive()) {
-            if (event.messagePlain.equals("Your nick has been reset!")) {
-                currentNick.set("");
-            } else {
-                String id = parseLobbyID(event.messagePlain);
-                if (id.isEmpty()) return;
-                for (String prefix : lobbyPrefixes) {
-                    if (id.startsWith(prefix)) {
-                        id = id.replace(prefix, "");
-                        break;
-                    }
+        if (event.messagePlain.equals("Your nick has been reset!")) {
+            currentNick.set("");
+        } else {
+            String id = parseLobbyID(event.messagePlain);
+            if (id.isBlank()) return;
+            lobbyPrefixes.stream().filter(id::startsWith).findFirst().ifPresent(s -> {
+                while (lobbyCache.size() > 10) {
+                    lobbyCache.removeFirst();
                 }
-                lobbyCache.put(id, new Object());
-            }
+                lobbyCache.add(id.replace(s, ""));
+            });
         }
     }
 
     @EventHandler
     private static void onSendPacket(SendPacketEvent event) {
-        if (instance.isActive() && event.packet instanceof ServerboundChatCommandPacket(String command)) {
+        if (event.packet instanceof ServerboundChatCommandPacket(String command)) {
             List<String> parts = Splitter.on(" ").splitToList(command);
             if (parts.size() < 3) return;
             if (parts.get(0).equalsIgnoreCase("nick") && parts.get(1).equalsIgnoreCase("actuallyset")) {

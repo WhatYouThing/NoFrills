@@ -54,6 +54,10 @@ public class Feature {
         Config.computeHash();
     }
 
+    public void toggle() {
+        this.setActive(!this.isActive());
+    }
+
     public List<APIFlags> getFlags() {
         return this.flags;
     }

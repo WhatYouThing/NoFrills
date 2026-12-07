@@ -8,6 +8,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -20,10 +21,13 @@ import nofrills.features.misc.BlockList;
 import nofrills.features.tweaks.LegacyTextures;
 import nofrills.hud.HudEditorScreen;
 import nofrills.hud.clickgui.ClickGui;
+import nofrills.hud.clickgui.Module;
 import nofrills.misc.DebugStuff;
 import nofrills.misc.SkyblockData;
 import nofrills.misc.Utils;
 
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -35,6 +39,7 @@ import static nofrills.misc.SkyblockData.instances;
 
 public class NoFrillsCommand {
     private static final LiteralArgumentBuilder<FabricClientCommandSource> queueCommandBuilder = literal("queue").executes(context -> SINGLE_SUCCESS);
+    private static final LiteralArgumentBuilder<FabricClientCommandSource> toggleCommandBuilder = literal("toggle").executes(context -> SINGLE_SUCCESS);
 
     public static final ModCommand[] commands = {
             new ModCommand("settings", "Opens the settings GUI.", literal("settings").executes(context -> {
@@ -390,7 +395,8 @@ public class NoFrillsCommand {
             }).then(literal("whitelistItem").executes(context -> {
                 LegacyTextures.whitelistHeldItem();
                 return SINGLE_SUCCESS;
-            })))
+            }))),
+            new ModCommand("toggle", "Toggles a specific feature by its key.", toggleCommandBuilder)
     };
 
     public static void init(CommandDispatcher<FabricClientCommandSource> dispatcher) {
@@ -406,6 +412,35 @@ public class NoFrillsCommand {
                 Utils.sendMessage("/joininstance " + instanceType.type);
                 return SINGLE_SUCCESS;
             }));
+        }
+        List<Module> features = ClickGui.buildCategories().stream()
+                .map(c -> c.features)
+                .flatMap(Collection::stream)
+                .toList()
+                .stream()
+                .sorted(Comparator.comparing(m -> m.label.plainText))
+                .toList();
+        for (Module feature : features) {
+            Runnable sendFeedback = () -> {
+                if (feature.feature.isActive()) {
+                    Utils.infoRaw(Component.literal(feature.label.plainText + " enabled.").withStyle(ChatFormatting.GREEN));
+                } else {
+                    Utils.infoRaw(Component.literal(feature.label.plainText + " disabled.").withStyle(ChatFormatting.RED));
+                }
+            };
+            toggleCommandBuilder.then(literal(feature.feature.key).executes(_ -> {
+                feature.feature.toggle();
+                sendFeedback.run();
+                return SINGLE_SUCCESS;
+            }).then(literal("on").executes(_ -> {
+                feature.feature.setActive(true);
+                sendFeedback.run();
+                return SINGLE_SUCCESS;
+            })).then(literal("off").executes(_ -> {
+                feature.feature.setActive(false);
+                sendFeedback.run();
+                return SINGLE_SUCCESS;
+            })));
         }
         LiteralArgumentBuilder<FabricClientCommandSource> commandMain = literal("nofrills").executes(context -> {
             Utils.setScreen(new ClickGui());

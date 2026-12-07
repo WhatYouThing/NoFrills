@@ -34,6 +34,7 @@ import nofrills.hud.HudEditorScreen;
 import nofrills.hud.HudManager;
 import nofrills.hud.clickgui.components.FlatTextbox;
 import nofrills.hud.clickgui.components.PlainLabel;
+import nofrills.hud.clickgui.components.ScrollStickyContainer;
 import nofrills.hud.clickgui.settings.*;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
@@ -49,20 +50,14 @@ import static nofrills.Main.mc;
 public class ClickGui extends BaseOwoScreen<FlowLayout> {
     public static final AtomicReference<Category> lastCategory = new AtomicReference<>();
     public List<Category> categories;
-    public ScrollContainer<FlowLayout> categoriesParent;
-    public ScrollContainer<FlowLayout> modulesParent;
+    public ScrollStickyContainer<FlowLayout> categoriesParent;
+    public ScrollStickyContainer<FlowLayout> modulesParent;
     public FlatTextbox searchBox;
     public int mouseX = 0;
     public int mouseY = 0;
 
-    @Override
-    protected @NotNull OwoUIAdapter<FlowLayout> createAdapter() {
-        return OwoUIAdapter.create(this, UIContainers::verticalFlow);
-    }
-
-    @Override
-    protected void build(FlowLayout root) {
-        this.categories = Lists.newArrayList(
+    public static List<Category> buildCategories() {
+        return Lists.newArrayList(
                 new Category("General", List.of(
                         new Module("Auto Sprint", AutoSprint.instance, "Essentially Toggle Sprint, but always active.", new SettingsScreen(List.of(
                                 new Toggle("Water Check", AutoSprint.waterCheck, "Prevents Auto Sprint from working while you are in water.")
@@ -340,8 +335,9 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new Toggle("Join Alert", BlockList.joinAlert, "Notifies you when a blocked player is detected in your lobby.")
                         )),
                         new Module("Streamer Mode", StreamerMode.instance, "While nicked: replaces your nick with your real username, hides the lobby ID, and hides all player names.", new SettingsScreen(
-                                new TextInput("Base Name", StreamerMode.baseName, "The name to use to hide the names of other players. Replaces placeholders \"{}\" with random digits."),
-                                new TextInput("Current Nick", StreamerMode.currentNick, "This option stores your last known nick (or nothing when unnicked).")
+                                new TextInput("Base Name", StreamerMode.baseName, "The name to display in place of other player's names. Replaces the \"{}\" placeholders with random digits."),
+                                new TextInput("Server Text", StreamerMode.lobbyReplacement, "The text to display in place of the current server/lobby ID."),
+                                new TextInput("Current Nick", StreamerMode.currentNick, "This option stores your last known nick, or nothing while unnicked.\nManual editing is not recommended unless the mod doesn't have your current nick.")
                         )),
                         new Module("Sound Blocker", SoundBlocker.instance, "Prevents various sounds from playing.", new SettingsScreen(
                                 new TextEntryList(
@@ -789,6 +785,16 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                 )),
                 new Category("HUD", HudManager.getElements().stream().map(Module::new).toList())
         );
+    }
+
+    @Override
+    protected @NotNull OwoUIAdapter<FlowLayout> createAdapter() {
+        return OwoUIAdapter.create(this, UIContainers::verticalFlow);
+    }
+
+    @Override
+    protected void build(FlowLayout root) {
+        this.categories = buildCategories();
         root.surface(Surface.VANILLA_TRANSLUCENT).alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
         FlowLayout header = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
         header.surface(Surface.flat(RenderColor.DARK_GRAY.scaled(0.25f).argb()))
@@ -812,7 +818,7 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
         });
         FlowLayout parent = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
         parent.surface(Surface.flat(RenderColor.DARK_GRAY.scaled(0.25f).argb())).padding(Insets.of(0, 10, 10, 10));
-        this.categoriesParent = UIContainers.verticalScroll(
+        this.categoriesParent = new ScrollStickyContainer<>(
                 Sizing.content(),
                 Sizing.fixed(180),
                 UIContainers.verticalFlow(Sizing.content(), Sizing.content())
@@ -825,7 +831,7 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
         this.categoriesParent.child()
                 .alignment(HorizontalAlignment.CENTER, VerticalAlignment.TOP)
                 .horizontalSizing(Sizing.fixed(90));
-        this.modulesParent = UIContainers.verticalScroll(
+        this.modulesParent = new ScrollStickyContainer<>(
                 Sizing.content(),
                 Sizing.fixed(180),
                 UIContainers.verticalFlow(Sizing.content(), Sizing.content())

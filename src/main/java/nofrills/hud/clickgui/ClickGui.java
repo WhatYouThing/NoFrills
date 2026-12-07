@@ -34,6 +34,7 @@ import nofrills.hud.HudEditorScreen;
 import nofrills.hud.HudManager;
 import nofrills.hud.clickgui.components.FlatTextbox;
 import nofrills.hud.clickgui.components.PlainLabel;
+import nofrills.hud.clickgui.components.ScrollStickyContainer;
 import nofrills.hud.clickgui.settings.*;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
@@ -49,8 +50,8 @@ import static nofrills.Main.mc;
 public class ClickGui extends BaseOwoScreen<FlowLayout> {
     public static final AtomicReference<Category> lastCategory = new AtomicReference<>();
     public List<Category> categories;
-    public ScrollContainer<FlowLayout> categoriesParent;
-    public ScrollContainer<FlowLayout> modulesParent;
+    public ScrollStickyContainer<FlowLayout> categoriesParent;
+    public ScrollStickyContainer<FlowLayout> modulesParent;
     public FlatTextbox searchBox;
     public int mouseX = 0;
     public int mouseY = 0;
@@ -820,7 +821,7 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
         });
         FlowLayout parent = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
         parent.surface(Surface.flat(RenderColor.DARK_GRAY.scaled(0.25f).argb())).padding(Insets.of(0, 10, 10, 10));
-        this.categoriesParent = UIContainers.verticalScroll(
+        this.categoriesParent = new ScrollStickyContainer<>(
                 Sizing.content(),
                 Sizing.fixed(180),
                 UIContainers.verticalFlow(Sizing.content(), Sizing.content())
@@ -833,7 +834,7 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
         this.categoriesParent.child()
                 .alignment(HorizontalAlignment.CENTER, VerticalAlignment.TOP)
                 .horizontalSizing(Sizing.fixed(90));
-        this.modulesParent = UIContainers.verticalScroll(
+        this.modulesParent = new ScrollStickyContainer<>(
                 Sizing.content(),
                 Sizing.fixed(180),
                 UIContainers.verticalFlow(Sizing.content(), Sizing.content())

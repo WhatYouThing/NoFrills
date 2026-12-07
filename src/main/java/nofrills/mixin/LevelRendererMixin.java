@@ -41,7 +41,7 @@ public abstract class LevelRendererMixin {
 
     @WrapOperation(method = "submitFeatures", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/state/level/ParticlesRenderState;submit(Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V"))
     private void onSubmitParticles(ParticlesRenderState instance, SubmitNodeCollector submitNodeCollector, CameraRenderState camera, Operation<Void> original) {
-        if (NoBossParticles.instance.isActive() && SlayerUtil.isBossAlive()) {
+        if (NoBossParticles.instance.isActive() && SlayerUtil.getCurrentBoss().isPresent()) {
             return;
         }
         original.call(instance, submitNodeCollector, camera);

@@ -337,8 +337,9 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new Toggle("Join Alert", BlockList.joinAlert, "Notifies you when a blocked player is detected in your lobby.")
                         )),
                         new Module("Streamer Mode", StreamerMode.instance, "While nicked: replaces your nick with your real username, hides the lobby ID, and hides all player names.", new SettingsScreen(
-                                new TextInput("Base Name", StreamerMode.baseName, "The name to use to hide the names of other players. Replaces placeholders \"{}\" with random digits."),
-                                new TextInput("Current Nick", StreamerMode.currentNick, "This option stores your last known nick (or nothing when unnicked).")
+                                new TextInput("Base Name", StreamerMode.baseName, "The name to display in place of other player's names. Replaces the \"{}\" placeholders with random digits."),
+                                new TextInput("Server Text", StreamerMode.lobbyReplacement, "The text to display in place of the current server/lobby ID."),
+                                new TextInput("Current Nick", StreamerMode.currentNick, "This option stores your last known nick, or nothing while unnicked.\nManual editing is not recommended unless the mod doesn't have your current nick.")
                         )),
                         new Module("Sound Blocker", SoundBlocker.instance, "Prevents various sounds from playing.", new SettingsScreen(
                                 new TextEntryList(

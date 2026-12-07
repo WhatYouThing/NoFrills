@@ -60,6 +60,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import nofrills.config.SettingSound;
 import nofrills.config.SettingTitle;
+import nofrills.features.misc.StreamerMode;
 import nofrills.hud.HudManager;
 import nofrills.mixin.AbstractContainerScreenAccessor;
 import nofrills.mixin.BossHealthOverlayAccessor;
@@ -943,6 +944,16 @@ public class Utils {
 
     public static ItemStack getHeldItem() {
         return mc.player != null ? mc.player.getMainHandItem() : ItemStack.EMPTY;
+    }
+
+    public static String getPlayerName(boolean ignoreNick) {
+        if (ignoreNick) return mc.getUser().getName();
+        String nick = StreamerMode.currentNick.value().trim();
+        return !nick.isBlank() ? nick : mc.getUser().getName();
+    }
+
+    public static String getPlayerName() {
+        return getPlayerName(false);
     }
 
     public static Slot getFocusedSlot() {

@@ -29,7 +29,7 @@ public class KillTimer {
                         .append(Component.literal("to kill.").withStyle(ChatFormatting.GREEN))
                 );
             }
-            if (SlayerUtil.isSpawnedMessage(event.messagePlain) || SlayerUtil.isBossCocoonedMessage(event.msg())) {
+            if (SlayerUtil.isSpawnedMessage(event.messagePlain) || SlayerUtil.isQuestStartedMessage(event.msg())) {
                 spawnedAt.set(Instant.now().toEpochMilli());
             }
         }

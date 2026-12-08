@@ -77,6 +77,7 @@ public final class ChatRules {
                 Pair.of("match", new JsonPrimitive("")),
                 Pair.of("enabled", new JsonPrimitive(true)),
                 Pair.of("caseSensitive", new JsonPrimitive(false)),
+                Pair.of("noWhitespace", new JsonPrimitive(false)),
                 Pair.of("matchType", new JsonPrimitive(MatchType.Equals.name())),
                 Pair.of("cancel", new JsonPrimitive(false)),
                 Pair.of("title", new JsonPrimitive("")),
@@ -126,6 +127,17 @@ public final class ChatRules {
         return MatchType.Equals;
     }
 
+    private static String applyRuleFilters(JsonObject rule, String msg) {
+        String message = msg;
+        if (rule.get("noWhitespace").getAsBoolean()) {
+            message = message.trim();
+        }
+        if (rule.get("caseSensitive").getAsBoolean()) {
+            message = Utils.toLower(message);
+        }
+        return message;
+    }
+
     private static boolean matchRule(JsonObject rule, String msg) {
         if (!rule.get("enabled").getAsBoolean()) {
             return false;
@@ -146,7 +158,7 @@ public final class ChatRules {
         }
         boolean caseSensitive = rule.get("caseSensitive").getAsBoolean();
         String match = caseSensitive ? rule.get("match").getAsString() : Utils.toLower(rule.get("match").getAsString());
-        String message = caseSensitive ? msg : Utils.toLower(msg);
+        String message = applyRuleFilters(rule, msg);
         return switch (getRuleMatchType(rule)) {
             case Equals -> message.equals(match);
             case Contains -> message.contains(match);
@@ -273,6 +285,16 @@ public final class ChatRules {
             );
         }
 
+        public FlowLayout buildNoWhitespaceSetting() {
+            return new Toggle(
+                    "No Whitespace",
+                    this.getData().get("noWhitespace").getAsBoolean(),
+                    false,
+                    "If enabled, the rule will ignore any leading and trailing space characters.",
+                    b -> data.edit(obj -> this.getData(obj).addProperty("noWhitespace", b))
+            );
+        }
+
         public FlowLayout buildCancelSetting() {
             return new Toggle(
                     "Cancel Message",
@@ -352,6 +374,7 @@ public final class ChatRules {
             list.add(this.buildMatchTextSetting());
             list.add(this.buildMatchTypeSetting());
             list.add(this.buildCaseSensitiveSetting());
+            list.add(this.buildNoWhitespaceSetting());
             list.add(this.buildCancelSetting());
             list.add(this.buildClassFilterSetting());
             list.add(this.buildIslandFilterSetting());

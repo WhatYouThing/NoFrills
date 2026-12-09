@@ -132,7 +132,7 @@ public final class ChatRules {
         if (rule.get("noWhitespace").getAsBoolean()) {
             message = message.trim();
         }
-        if (rule.get("caseSensitive").getAsBoolean()) {
+        if (!rule.get("caseSensitive").getAsBoolean()) {
             message = Utils.toLower(message);
         }
         return message;

@@ -268,7 +268,7 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new SliderInt("Clear Time", 0, 1200, 5, NoCursorReset.clearTicks, "The amount of ticks until your last cursor position is forgotten. Set to 0 to always remember.")
                         ))),
                         new Module("Instant Sneak", InstantSneak.instance, "Removes the smooth sneaking/swimming animation."),
-                        new Module("Eye Height Fix", EyeHeightFix.instance, "Visually reverts the sneaking eye height on islands without modern version support.", new SettingsScreen(
+                        new Module("Old Eye Height", EyeHeightFix.instance, "Visually reverts the 1.8 sneaking eye height.", new SettingsScreen(
                                 new Toggle("Skyblock Only", EyeHeightFix.skyblockCheck, "Prevent the feature from activating outside of Skyblock.")
                         )),
                         new Module("No Ghost Place", NoGhostPlace.instance, "Prevents ghost blocks from appearing when placing non-placeable Skyblock block items."),
@@ -293,9 +293,7 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                         ))),
                         new Module("Update Checker", UpdateChecker.instance, "Checks if a NoFrills update is available the first time you join any world/server."),
                         new Module("Hotbar Swap", HotbarSwap.instance, "A simple alternative to slot binding with no configuration needed.", new SettingsScreen(List.of(
-                                new Separator("Usage"),
-                                new Description("Swapping", "Left ctrl + Left click on an item in your inventory to swap it with the hotbar slot directly below it."),
-                                new Separator("Settings"),
+                                new Description("Usage", "Left ctrl + Left click on an item in your inventory to swap it with the hotbar slot directly below it."),
                                 new SliderInt("Last Override", 1, 9, 1, HotbarSwap.override, "Specify a replacement hotbar slot in cases where you swap with the 9th (unused) hotbar slot.")
                         ))),
                         new Module("Auto Requeue", AutoRequeue.instance, "Automatically starts a new Dungeons/Kuudra run once finished.", new SettingsScreen(List.of(

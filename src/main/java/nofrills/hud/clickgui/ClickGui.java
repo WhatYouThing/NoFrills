@@ -9,6 +9,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.ScrollContainer;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.*;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import nofrills.features.dungeons.*;
@@ -860,6 +861,15 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
         parent.child(this.modulesParent);
         root.child(header);
         root.child(parent);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent input) {
+        if (input.isEscape() || this.uiAdapter == null || this.uiAdapter.rootComponent.focusHandler() == null) {
+            return super.keyPressed(input);
+        }
+        this.uiAdapter.rootComponent.focusHandler().focus(this.searchBox, UIComponent.FocusSource.KEYBOARD_CYCLE);
+        return this.searchBox.keyPressed(input);
     }
 
     @Override

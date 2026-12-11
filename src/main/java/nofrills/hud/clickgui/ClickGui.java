@@ -319,7 +319,8 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new Keybind("Go Back", GuiKeybinds.back, "The keybind to go back to the previous GUI.")
                         ))),
                         new Module("Force Nametag", ForceNametag.instance, "Makes player nametags always visible, even if they are invisible and/or sneaking.", new SettingsScreen(List.of(
-                                new Toggle("Self Nametag", ForceNametag.self, "Forces your own player nametag to render. Only visible in the third person perspective.")
+                                new Toggle("Self Nametag", ForceNametag.self, "Forces your own player nametag to render. Only visible in the third person perspective."),
+                                new Toggle("Hide Own Health", ForceNametag.hideOwnHealth, "Hides the health nametag displayed below your player nametag.")
                         ))),
                         new Module("Hotbar Scroll Lock", HotbarScrollLock.instance, "Prevents your hotbar going from the first to the last slot when scrolling, and vice versa."),
                         new Module("Auto Tip", AutoTip.instance, "Automatically runs /tipall every 15 minutes while connected to Hypixel."),

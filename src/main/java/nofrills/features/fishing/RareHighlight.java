@@ -12,6 +12,8 @@ import nofrills.events.EventListener;
 import nofrills.events.WorldRenderEvent;
 import nofrills.misc.*;
 
+import java.util.List;
+
 @EventListener
 public class RareHighlight {
     public static final Feature instance = new Feature("rareGlow");
@@ -31,7 +33,8 @@ public class RareHighlight {
         if (instance.isActive() && SeaCreatureData.isSeaCreature(event.namePlain) && !Utils.isInDungeons()) {
             for (SeaCreatureData.SeaCreature creature : SeaCreatureData.list) {
                 if (creature.rare && creature.glow && event.namePlain.contains(creature.name)) {
-                    Entity owner = Utils.getNameTagOwner(event.entity, Utils.getOtherEntities(event.entity, 0.5, 2, 0.5, RareHighlight::isMob));
+                    List<Entity > otherEntities = Utils.getOtherEntities(event.entity, 0.5, 2, 0.5, RareHighlight::isMob);
+                    Entity owner = !otherEntities.isEmpty() ? otherEntities.getFirst() : null;
                     if (owner != null) {
                         cache.add(owner);
                         if (owner.isPassenger()) {

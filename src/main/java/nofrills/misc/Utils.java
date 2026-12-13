@@ -369,7 +369,8 @@ public class Utils {
 
     public static List<Entity> getOtherEntities(Entity except, AABB box, Predicate<? super Entity> filter) {
         return getEntities().stream()
-                .filter(e -> e != null && e != except && (filter == null || filter.test(e)) && e.getBoundingBox().intersects(box))
+                .filter(e -> e != null && !e.equals(except) && (filter == null || filter.test(e)) && e.getBoundingBox().intersects(box))
+                .sorted(Comparator.comparingInt(e -> Utils.difference(e.getId(), except.getId())))
                 .toList();
     }
 
@@ -877,16 +878,6 @@ public class Utils {
         Vec3 end = pos.add(rot.x * maxDistance, rot.y * maxDistance, rot.z * maxDistance);
         EtherwarpRaycastContext context = new EtherwarpRaycastContext(pos, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, entity);
         return entity.level().clip(context);
-    }
-
-    /**
-     * Tries to find the entity that the provided Armor Stand belongs to based on entity ID.
-     */
-    public static Entity getNameTagOwner(Entity armorStand, List<Entity> otherEntities) {
-        return otherEntities.stream()
-                .filter(e -> !(e instanceof ArmorStand))
-                .min(Comparator.comparingInt(e -> Utils.difference(e.getId(), armorStand.getId())))
-                .orElse(null);
     }
 
     public static List<String> getTabListLines() {

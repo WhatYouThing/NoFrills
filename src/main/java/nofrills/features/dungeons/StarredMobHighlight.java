@@ -42,9 +42,9 @@ public class StarredMobHighlight {
 
     @EventHandler
     private static void onNamed(EntityNamedEvent event) {
-        if (instance.isActive() && Utils.isInDungeons() && isStarred(event.namePlain)) {
+        if (instance.isActive() && isStarred(event.namePlain) && Utils.isInDungeons() ) {
             List<Entity> otherEntities = Utils.getOtherEntities(event.entity, 0.5, 2.0, 0.5, StarredMobHighlight::isDungeonMob);
-            Entity closest = Utils.getNameTagOwner(event.entity, otherEntities);
+            Entity closest = !otherEntities.isEmpty() ? otherEntities.getFirst() : null;
             if (closest != null && !MinibossHighlight.cache.has(closest)) {
                 cache.add(closest);
             }

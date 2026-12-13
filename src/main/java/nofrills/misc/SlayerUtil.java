@@ -200,7 +200,7 @@ public class SlayerUtil {
         public final AtomicReference<LivingEntity> boss = new AtomicReference<>();
 
         public boolean isMainBoss() {
-            return this.timer.get() != null || this.name.get() != null || this.boss.get() != null;
+            return this.timer.get() != null && this.name.get() != null && this.boss.get() != null;
         }
 
         public void setTimer(Entity timer) {

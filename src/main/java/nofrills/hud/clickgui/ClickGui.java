@@ -721,15 +721,10 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                         ))),
                         new Module("Corpse Highlight", CorpseHighlight.instance, "Highlights corpses in the Glacite Mineshafts.", new SettingsScreen(List.of(
                                 new Toggle("Hide Opened", CorpseHighlight.hideOpened, "Removes the highlight from corpses you've already opened."),
-                                new EnumToggle<>("Highlight Style", CorpseHighlight.style, "The style of the corpse highlight."),
-                                new ColorPicker("Lapis Outline", CorpseHighlight.lapisOutline, "The color of the Lapis corpse outline style highlight."),
-                                new ColorPicker("Lapis Fill", CorpseHighlight.lapisFill, "The color of the Lapis corpse fill style highlight."),
-                                new ColorPicker("Tungsten Outline", CorpseHighlight.mineralOutline, "The color of the Tungsten corpse outline style highlight."),
-                                new ColorPicker("Tungsten Fill", CorpseHighlight.mineralFill, "The color of the Tungsten corpse fill style highlight."),
-                                new ColorPicker("Umber Outline", CorpseHighlight.yogOutline, "The color of the Umber corpse outline style highlight."),
-                                new ColorPicker("Umber Fill", CorpseHighlight.yogFill, "The color of the Umber corpse fill style highlight."),
-                                new ColorPicker("Vanguard Outline", CorpseHighlight.vanguardOutline, "The color of the Vanguard corpse outline style highlight."),
-                                new ColorPicker("Vanguard Fill", CorpseHighlight.vanguardFill, "The color of the Vanguard corpse fill style highlight.")
+                                new ColorPicker("Lapis Color", CorpseHighlight.lapisOutline, "The color of the Lapis corpse outline style highlight."),
+                                new ColorPicker("Tungsten Color", CorpseHighlight.mineralOutline, "The color of the Tungsten corpse outline style highlight."),
+                                new ColorPicker("Umber Color", CorpseHighlight.yogOutline, "The color of the Umber corpse outline style highlight."),
+                                new ColorPicker("Vanguard Color", CorpseHighlight.vanguardOutline, "The color of the Vanguard corpse outline style highlight.")
                         ))),
                         new Module("Scatha Mining", ScathaMining.instance, "Scatha mining features.", new SettingsScreen(List.of(
                                 new Toggle("Spawn Alert", ScathaMining.alert, "Alerts you when a Worm/Scatha spawns nearby."),

@@ -42,7 +42,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -98,11 +97,12 @@ import static nofrills.Main.*;
 
 public class Utils {
     public static final GuiMessageTag noFrillsIndicator = new GuiMessageTag(0x5ca0bf, null, Component.nullToEmpty("Message from NoFrills mod."), "NoFrills Mod");
+    public static final MappedEntityCache<RenderColor> glowCache = new MappedEntityCache<>();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Supplier<ModContainer> modContainer = () -> FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow();
     private static final Cache<String, Pattern> patternCache = CacheBuilder.newBuilder()
-            .expireAfterAccess(Duration.ofHours(1))
-            .maximumSize(1000L)
+            .expireAfterAccess(Duration.ofMinutes(30L))
+            .maximumSize(10000L)
             .build();
     private static final HashSet<String> lootIslands = Sets.newHashSet(
             "Catacombs",
@@ -380,6 +380,18 @@ public class Utils {
 
     public static List<Entity> getOtherEntities(Entity from, double dist, Predicate<? super Entity> filter) {
         return getOtherEntities(from, AABB.ofSize(from.position(), dist, dist, dist), filter);
+    }
+
+    public static void setGlowing(Entity entity, RenderColor color) {
+        glowCache.add(entity, color);
+    }
+
+    public static boolean isGlowing(Entity entity) {
+        return glowCache.has(entity);
+    }
+
+    public static void resetGlowing(Entity entity) {
+        glowCache.remove(entity);
     }
 
     public static InputConstants.Key getInputKey(String name) {

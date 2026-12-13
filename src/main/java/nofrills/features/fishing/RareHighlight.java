@@ -33,7 +33,7 @@ public class RareHighlight {
         if (instance.isActive() && SeaCreatureData.isSeaCreature(event.namePlain) && !Utils.isInDungeons()) {
             for (SeaCreatureData.SeaCreature creature : SeaCreatureData.list) {
                 if (creature.rare && creature.glow && event.namePlain.contains(creature.name)) {
-                    List<Entity > otherEntities = Utils.getOtherEntities(event.entity, 0.5, 2, 0.5, RareHighlight::isMob);
+                    List<Entity> otherEntities = Utils.getOtherEntities(event.entity, 0.5, 2, 0.5, RareHighlight::isMob);
                     Entity owner = !otherEntities.isEmpty() ? otherEntities.getFirst() : null;
                     if (owner != null) {
                         cache.add(owner);

@@ -29,7 +29,7 @@ public class RareAnnounce {
     private static void onChatMsg(ChatMsgEvent event) {
         if (instance.isActive() && !event.messagePlain.isEmpty() && Utils.isInSkyblock()) {
             for (SeaCreatureData.SeaCreature creature : SeaCreatureData.list) {
-                if (creature.rare && event.messagePlain.equals(creature.spawnMsg)) {
+                if (event.messagePlain.equals(creature.spawnMsg)) {
                     if (title.value()) {
                         Utils.showTitle(creature.color + "§l" + Utils.toUpper(creature.name), "", 5, 20, 5);
                     }

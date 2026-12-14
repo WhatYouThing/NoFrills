@@ -275,11 +275,11 @@ public class Utils {
     }
 
     public static boolean isInChateau() {
-        return isInZone(Symbols.zoneRift + " Stillgore Château", false) || isInZone(Symbols.zoneRift + " Oubliette", false);
+        return isInZone(Symbols.ZONE_RIFT + " Stillgore Château", false) || isInZone(Symbols.ZONE_RIFT + " Oubliette", false);
     }
 
     public static boolean isOnPrivateIsland() {
-        return isInZone(Symbols.zone + " Your Island", false);
+        return isInZone(Symbols.ZONE + " Your Island", false);
     }
 
     /**
@@ -530,7 +530,7 @@ public class Utils {
             case "Shiny Necron's Handle" -> "NECRON_HANDLE";
             case "Dusty Travel Scroll to the Kuudra Skull" -> "NETHER_FORTRESS_BOSS_TRAVEL_SCROLL";
             case "Hellstorm Wand" -> "HELLSTORM_STAFF";
-            default -> toID(name.replace(Symbols.dungeonStar, "").trim());
+            default -> toID(name.replace(Symbols.DUNGEON_STAR.toString(), "").trim());
         };
     }
 
@@ -1084,7 +1084,7 @@ public class Utils {
     }
 
     public static MutableComponent ofUserFormatted(String text) {
-        return Component.literal(pattern("&").matcher(text).replaceAll(Symbols.format));
+        return Component.literal(pattern("&").matcher(text).replaceAll(Symbols.FORMAT.toString()));
     }
 
     public static Optional<Style> getStyle(Component text, Predicate<String> predicate) {
@@ -1317,20 +1317,32 @@ public class Utils {
         }
     }
 
-    public static class Symbols {
-        public static String zone = "\uE067";
-        public static String zoneRift = "\uE020";
-        public static String star = "✯";
-        public static String heart = "❤";
-        public static String dungeonStar = "✪";
-        public static String format = "§";
-        public static String vampLow = "҉";
-        public static String bingo = "Ⓑ";
-        public static String aquatic = "\uE072";
-        public static String magmatic = "\uE07D";
-        public static String critter = "\uE087";
-        public static String twilightPoison = "ᛤ";
-        public static String starredItem = "\uE068";
-        public static String treasureCatch = "\uE025";
+    public enum Symbols {
+        ZONE("\uE067"),
+        ZONE_RIFT("\uE020"),
+        STAR("✯"),
+        HEART("❤"),
+        DUNGEON_STAR("✪"),
+        FORMAT("§"),
+        VAMPIRE("҉"),
+        BINGO("Ⓑ"),
+        AQUATIC("\uE072"),
+        MAGMATIC("\uE07D"),
+        CRITTER("\uE087"),
+        TWILIGHT_POISON("ᛤ"),
+        STARRED_ITEM("\uE068"),
+        TREASURE_CATCH("\uE025"),
+        ELUSIVE("\uE077");
+
+        private final String symbol;
+
+        Symbols(String symbol) {
+            this.symbol = symbol;
+        }
+
+        @Override
+        public String toString() {
+            return symbol;
+        }
     }
 }

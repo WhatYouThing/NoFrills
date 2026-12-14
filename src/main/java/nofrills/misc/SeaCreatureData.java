@@ -73,7 +73,7 @@ public class SeaCreatureData {
     );
 
     public static boolean isSeaCreature(String name) {
-        return name.contains(Utils.Symbols.heart) && (name.contains(Utils.Symbols.aquatic) || name.contains(Utils.Symbols.magmatic));
+        return name.contains(Utils.Symbols.HEART.toString()) && (name.contains(Utils.Symbols.AQUATIC.toString()) || name.contains(Utils.Symbols.MAGMATIC.toString()));
     }
 
     public static class SeaCreature {

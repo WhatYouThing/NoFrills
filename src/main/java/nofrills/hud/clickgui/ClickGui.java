@@ -20,7 +20,6 @@ import nofrills.features.dungeons.devicesolvers.SimonSaysSolver;
 import nofrills.features.farming.*;
 import nofrills.features.fishing.RadarSolver;
 import nofrills.features.fishing.RareAnnounce;
-import nofrills.features.fishing.RareHighlight;
 import nofrills.features.general.*;
 import nofrills.features.general.inventorybuttons.InventoryButtons;
 import nofrills.features.general.partycommands.PartyCommands;
@@ -407,11 +406,6 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                         ))
                 )),
                 new Category("Fishing", List.of(
-                        new Module("Rare Highlight", RareHighlight.instance, "Highlights rare/profitable sea creatures.", new SettingsScreen(List.of(
-                                new EnumToggle<>("Highlight Style", RareHighlight.style, "The style of the highlight."),
-                                new ColorPicker("Outline Color", RareHighlight.outlineColor, "The color of the outline style highlight."),
-                                new ColorPicker("Fill Color", RareHighlight.fillColor, "The color of the fill style highlight.")
-                        ))),
                         new Module("Rare Alert", RareAnnounce.instance, "Alerts you, and/or your party when you catch a rare sea creature.", new SettingsScreen(List.of(
                                 new Toggle("Show Title", RareAnnounce.title, "Shows a title on screen with the name of the sea creature."),
                                 new Toggle("Play Sound", RareAnnounce.sound, "Plays a sound effect once you catch a rare sea creature."),
@@ -444,6 +438,9 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                         new Module("Honeycomb Timer", HoneycombTimer.instance, "Adds timers, beacons, and chat reminders for the Pots of Honeycomb you use on protected trees.", new SettingsScreen(List.of(
                                 new ColorPicker("Color", HoneycombTimer.color, "The color of the honeycomb beacon highlight."),
                                 new SliderDouble("Text Scale", 0.0, 1.0, 0.01, HoneycombTimer.scale, "The scale of the honeycomb timer text.")
+                        ))),
+                        new Module("Elusive Highlight", ElusiveHighlight.instance, "Adds a glow effect to elusive mobs.", new SettingsScreen(List.of(
+                                new ColorPicker("Color", ElusiveHighlight.color, "The color of the glow.")
                         )))
                 )),
                 new Category("Dungeons", List.of(

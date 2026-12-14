@@ -1,7 +1,6 @@
 package nofrills.features.mining;
 
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -15,6 +14,9 @@ import nofrills.events.WorldTickEvent;
 import nofrills.misc.ConcurrentHashSet;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
+import org.apache.commons.lang3.tuple.Pair;
+
+import java.util.List;
 
 import static nofrills.Main.mc;
 
@@ -29,6 +31,14 @@ public class CorpseHighlight {
     public static final SettingColor vanguardOutline = new SettingColor(new RenderColor(255, 85, 255, 255), "vanguardOutline", instance);
 
     private static final ConcurrentHashSet<Integer> openedCorpses = new ConcurrentHashSet<>();
+
+    public static List<Pair<ArmorStand, CorpseType>> getCorpses() {
+        return Utils.getEntities().stream()
+                .filter(e -> e instanceof ArmorStand)
+                .map(e -> Pair.of((ArmorStand) e, getCorpseType((ArmorStand) e)))
+                .filter(p -> !p.getValue().equals(CorpseType.None))
+                .toList();
+    }
 
     private static CorpseType getCorpseType(ArmorStand ent) {
         ItemStack helmet = Utils.getEntityHelmet(ent);
@@ -67,11 +77,9 @@ public class CorpseHighlight {
     @EventHandler
     private static void onTick(WorldTickEvent event) {
         if (instance.isActive() && Utils.isInArea("Mineshaft")) {
-            for (Entity ent : Utils.getEntities()) {
-                if (ent instanceof ArmorStand stand && !openedCorpses.contains(stand.getId())) {
-                    CorpseType type = getCorpseType(stand);
-                    if (type.equals(CorpseType.None)) continue;
-                    Utils.setGlowing(stand, switch (type) {
+            for (Pair<ArmorStand, CorpseType> corpse : getCorpses()) {
+                if (!openedCorpses.contains(corpse.getKey().getId())) {
+                    Utils.setGlowing(corpse.getKey(), switch (corpse.getValue()) {
                         case Lapis -> lapisOutline.value();
                         case Tungsten -> mineralOutline.value();
                         case Umber -> yogOutline.value();

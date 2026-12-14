@@ -36,8 +36,8 @@ public class StarredMobHighlight {
     }
 
     private static boolean isStarred(String name) {
-        int index = name.indexOf(Utils.Symbols.star);
-        return index != -1 && index == name.lastIndexOf(Utils.Symbols.star);
+        int index = name.indexOf(Utils.Symbols.STAR.toString());
+        return index != -1 && index == name.lastIndexOf(Utils.Symbols.STAR.toString());
     }
 
     @EventHandler

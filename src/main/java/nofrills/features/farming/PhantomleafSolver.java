@@ -137,7 +137,7 @@ public class PhantomleafSolver {
         if (instance.isActive() && event.packet instanceof ClientboundSetSubtitleTextPacket(Component text)) {
             if (!Utils.isInGarden()) return;
             String subtitle = Utils.toPlain(text).trim();
-            if (subtitle.startsWith("(") && subtitle.contains(Utils.Symbols.heart) && subtitle.endsWith(")")) {
+            if (subtitle.startsWith("(") && subtitle.contains(Utils.Symbols.HEART.toString()) && subtitle.endsWith(")")) {
                 ticks = 40;
             }
         }

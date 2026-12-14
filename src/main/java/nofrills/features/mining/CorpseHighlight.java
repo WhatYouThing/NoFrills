@@ -1,23 +1,22 @@
 package nofrills.features.mining;
 
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
 import nofrills.config.Feature;
 import nofrills.config.SettingBool;
 import nofrills.config.SettingColor;
-import nofrills.config.SettingEnum;
-import nofrills.events.*;
-import nofrills.misc.EntityCache;
+import nofrills.events.EventListener;
+import nofrills.events.InteractEntityEvent;
+import nofrills.events.ServerJoinEvent;
+import nofrills.events.WorldTickEvent;
+import nofrills.misc.ConcurrentHashSet;
 import nofrills.misc.RenderColor;
-import nofrills.misc.RenderStyle;
 import nofrills.misc.Utils;
+import org.apache.commons.lang3.tuple.Pair;
 
-import java.util.HashSet;
+import java.util.List;
 
 import static nofrills.Main.mc;
 
@@ -26,31 +25,29 @@ public class CorpseHighlight {
     public static final Feature instance = new Feature("corpseHighlight");
 
     public static final SettingBool hideOpened = new SettingBool(true, "hideOpened", instance);
-    public static final SettingEnum<RenderStyle> style = new SettingEnum<>(RenderStyle.Outline, RenderStyle.class, "style", instance);
     public static final SettingColor lapisOutline = new SettingColor(new RenderColor(85, 85, 255, 255), "lapisOutline", instance);
-    public static final SettingColor lapisFill = new SettingColor(new RenderColor(85, 85, 255, 127), "lapisFill", instance);
     public static final SettingColor mineralOutline = new SettingColor(new RenderColor(170, 170, 170, 255), "mineralOutline", instance);
-    public static final SettingColor mineralFill = new SettingColor(new RenderColor(170, 170, 170, 127), "mineralFill", instance);
     public static final SettingColor yogOutline = new SettingColor(new RenderColor(255, 170, 0, 255), "yogOutline", instance);
-    public static final SettingColor yogFill = new SettingColor(new RenderColor(255, 170, 0, 127), "yogFill", instance);
     public static final SettingColor vanguardOutline = new SettingColor(new RenderColor(255, 85, 255, 255), "vanguardOutline", instance);
-    public static final SettingColor vanguardFill = new SettingColor(new RenderColor(255, 85, 255, 127), "vanguardFill", instance);
 
-    private static final EntityCache cache = new EntityCache();
-    private static final HashSet<Integer> openedCorpses = new HashSet<>();
+    private static final ConcurrentHashSet<Integer> openedCorpses = new ConcurrentHashSet<>();
 
-    private static boolean isActive() {
-        return instance.isActive() && Utils.isInArea("Mineshaft");
+    public static List<Pair<ArmorStand, CorpseType>> getCorpses() {
+        return Utils.getEntities().stream()
+                .filter(e -> e instanceof ArmorStand)
+                .map(e -> Pair.of((ArmorStand) e, getCorpseType((ArmorStand) e)))
+                .filter(p -> !p.getValue().equals(CorpseType.None))
+                .toList();
     }
 
     private static CorpseType getCorpseType(ArmorStand ent) {
-        ItemStack helmet = Utils.getEntityArmor(ent).getFirst();
+        ItemStack helmet = Utils.getEntityHelmet(ent);
         if (!helmet.isEmpty()) {
-            return switch (Utils.toPlain(helmet.getHoverName())) {
-                case "Lapis Armor Helmet" -> CorpseType.Lapis;
-                case "Mineral Helmet" -> CorpseType.Tungsten;
-                case "Yog Helmet" -> CorpseType.Umber;
-                case "Vanguard Helmet" -> CorpseType.Vanguard;
+            return switch (Utils.getSkyblockId(helmet)) {
+                case "LAPIS_ARMOR_HELMET" -> CorpseType.Lapis;
+                case "MINERAL_HELMET" -> CorpseType.Tungsten;
+                case "ARMOR_OF_YOG_HELMET" -> CorpseType.Umber;
+                case "VANGUARD_HELMET" -> CorpseType.Vanguard;
                 default -> CorpseType.None;
             };
         }
@@ -79,31 +76,16 @@ public class CorpseHighlight {
 
     @EventHandler
     private static void onTick(WorldTickEvent event) {
-        if (isActive()) {
-            for (Entity ent : Utils.getEntities()) {
-                if (ent instanceof ArmorStand stand && !stand.isInvisible()) {
-                    cache.add(stand);
-                }
-            }
-        }
-    }
-
-    @EventHandler
-    private static void onRender(WorldRenderEvent event) {
-        if (isActive() && cache.size() > 0) {
-            for (Entity ent : cache.get()) {
-                if (hideOpened.value() && openedCorpses.contains(ent.getId())) {
-                    continue;
-                }
-                ArmorStand stand = (ArmorStand) ent;
-                AABB box = stand.getDimensions(Pose.STANDING).makeBoundingBox(stand.position()).inflate(0.25, 0.0, 0.25);
-                switch (getCorpseType(stand)) {
-                    case Lapis -> event.drawStyled(box, style.value(), false, lapisOutline.value(), lapisFill.value());
-                    case Tungsten ->
-                            event.drawStyled(box, style.value(), false, mineralOutline.value(), mineralFill.value());
-                    case Umber -> event.drawStyled(box, style.value(), false, yogOutline.value(), yogFill.value());
-                    case Vanguard ->
-                            event.drawStyled(box, style.value(), false, vanguardOutline.value(), vanguardFill.value());
+        if (instance.isActive() && Utils.isInArea("Mineshaft")) {
+            for (Pair<ArmorStand, CorpseType> corpse : getCorpses()) {
+                if (!openedCorpses.contains(corpse.getKey().getId())) {
+                    Utils.setGlowing(corpse.getKey(), switch (corpse.getValue()) {
+                        case Lapis -> lapisOutline.value();
+                        case Tungsten -> mineralOutline.value();
+                        case Umber -> yogOutline.value();
+                        case Vanguard -> vanguardOutline.value();
+                        default -> RenderColor.WHITE;
+                    });
                 }
             }
         }
@@ -111,10 +93,11 @@ public class CorpseHighlight {
 
     @EventHandler
     private static void onInteractEntity(InteractEntityEvent event) {
-        if (isActive() && hideOpened.value() && event.entity instanceof ArmorStand stand) {
+        if (instance.isActive() && hideOpened.value() && event.entity instanceof ArmorStand stand && Utils.isInArea("Mineshaft")) {
             CorpseType type = getCorpseType(stand);
             if (!type.equals(CorpseType.None) && hasKeyForCorpse(type)) {
                 openedCorpses.add(stand.getId());
+                Utils.resetGlowing(stand);
             }
         }
     }

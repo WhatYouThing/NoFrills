@@ -39,7 +39,7 @@ public class HoneycombTimer {
 
     @EventHandler
     private static void onNamed(EntityNamedEvent event) {
-        if (instance.isActive() && Utils.isInGalatea() && event.namePlain.startsWith(Utils.Symbols.critter + " Critter in: ")) {
+        if (instance.isActive() && Utils.isInGalatea() && event.namePlain.startsWith(Utils.Symbols.CRITTER + " Critter in: ")) {
             if (!data.get().has("waypoints")) {
                 data.get().add("waypoints", new JsonArray());
             }

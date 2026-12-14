@@ -4,6 +4,8 @@ import com.mojang.brigadier.CommandDispatcher;
 import io.wispforest.owo.config.ui.ConfigScreenProviders;
 import meteordevelopment.orbit.EventBus;
 import meteordevelopment.orbit.IEventBus;
+import net.azureaaron.renderchest.api.CustomGlowCallback;
+import net.azureaaron.renderchest.api.GlowConstants;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -24,6 +26,7 @@ import nofrills.features.general.CommandShortcuts;
 import nofrills.hud.HudManager;
 import nofrills.hud.clickgui.ClickGui;
 import nofrills.hud.elements.DungeonMap;
+import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -93,6 +96,11 @@ public class Main implements ModInitializer {
             }
             return !cancelled;
         });
+
+        CustomGlowCallback.EVENT.register(((entity, _) -> {
+            RenderColor color = Utils.glowCache.getOrDefault(entity, null);
+            return color != null ? color.argb() : GlowConstants.NO_GLOW;
+        }));
 
         eventBus.registerLambdaFactory(MOD_ID, (lookupInMethod, glass) -> (MethodHandles.Lookup) lookupInMethod.invoke(null, glass, MethodHandles.lookup()));
 

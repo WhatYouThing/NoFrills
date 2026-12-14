@@ -9,6 +9,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.ScrollContainer;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.*;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import nofrills.features.dungeons.*;
@@ -19,7 +20,6 @@ import nofrills.features.dungeons.devicesolvers.SimonSaysSolver;
 import nofrills.features.farming.*;
 import nofrills.features.fishing.RadarSolver;
 import nofrills.features.fishing.RareAnnounce;
-import nofrills.features.fishing.RareHighlight;
 import nofrills.features.general.*;
 import nofrills.features.general.inventorybuttons.InventoryButtons;
 import nofrills.features.general.partycommands.PartyCommands;
@@ -264,7 +264,7 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new SliderInt("Clear Time", 0, 1200, 5, NoCursorReset.clearTicks, "The amount of ticks until your last cursor position is forgotten. Set to 0 to always remember.")
                         ))),
                         new Module("Instant Sneak", InstantSneak.instance, "Removes the smooth sneaking/swimming animation."),
-                        new Module("Eye Height Fix", EyeHeightFix.instance, "Visually reverts the sneaking eye height on islands without modern version support.", new SettingsScreen(
+                        new Module("Old Eye Height", EyeHeightFix.instance, "Visually reverts the 1.8 sneaking eye height.", new SettingsScreen(
                                 new Toggle("Skyblock Only", EyeHeightFix.skyblockCheck, "Prevent the feature from activating outside of Skyblock.")
                         )),
                         new Module("No Ghost Place", NoGhostPlace.instance, "Prevents ghost blocks from appearing when placing non-placeable Skyblock block items."),
@@ -289,9 +289,7 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                         ))),
                         new Module("Update Checker", UpdateChecker.instance, "Checks if a NoFrills update is available the first time you join any world/server."),
                         new Module("Hotbar Swap", HotbarSwap.instance, "A simple alternative to slot binding with no configuration needed.", new SettingsScreen(List.of(
-                                new Separator("Usage"),
-                                new Description("Swapping", "Left ctrl + Left click on an item in your inventory to swap it with the hotbar slot directly below it."),
-                                new Separator("Settings"),
+                                new Description("Usage", "Left ctrl + Left click on an item in your inventory to swap it with the hotbar slot directly below it."),
                                 new SliderInt("Last Override", 1, 9, 1, HotbarSwap.override, "Specify a replacement hotbar slot in cases where you swap with the 9th (unused) hotbar slot.")
                         ))),
                         new Module("Auto Requeue", AutoRequeue.instance, "Automatically starts a new Dungeons/Kuudra run once finished.", new SettingsScreen(List.of(
@@ -317,7 +315,8 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new Keybind("Go Back", GuiKeybinds.back, "The keybind to go back to the previous GUI.")
                         ))),
                         new Module("Force Nametag", ForceNametag.instance, "Makes player nametags always visible, even if they are invisible and/or sneaking.", new SettingsScreen(List.of(
-                                new Toggle("Self Nametag", ForceNametag.self, "Forces your own player nametag to render. Only visible in the third person perspective.")
+                                new Toggle("Self Nametag", ForceNametag.self, "Forces your own player nametag to render. Only visible in the third person perspective."),
+                                new Toggle("Hide Own Health", ForceNametag.hideOwnHealth, "Hides the health nametag displayed below your player nametag.")
                         ))),
                         new Module("Hotbar Scroll Lock", HotbarScrollLock.instance, "Prevents your hotbar going from the first to the last slot when scrolling, and vice versa."),
                         new Module("Auto Tip", AutoTip.instance, "Automatically runs /tipall every 15 minutes while connected to Hypixel."),
@@ -404,11 +403,6 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                         ))
                 )),
                 new Category("Fishing", List.of(
-                        new Module("Rare Highlight", RareHighlight.instance, "Highlights rare/profitable sea creatures.", new SettingsScreen(List.of(
-                                new EnumToggle<>("Highlight Style", RareHighlight.style, "The style of the highlight."),
-                                new ColorPicker("Outline Color", RareHighlight.outlineColor, "The color of the outline style highlight."),
-                                new ColorPicker("Fill Color", RareHighlight.fillColor, "The color of the fill style highlight.")
-                        ))),
                         new Module("Rare Alert", RareAnnounce.instance, "Alerts you, and/or your party when you catch a rare sea creature.", new SettingsScreen(List.of(
                                 new Toggle("Show Title", RareAnnounce.title, "Shows a title on screen with the name of the sea creature."),
                                 new Toggle("Play Sound", RareAnnounce.sound, "Plays a sound effect once you catch a rare sea creature."),
@@ -441,6 +435,9 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                         new Module("Honeycomb Timer", HoneycombTimer.instance, "Adds timers, beacons, and chat reminders for the Pots of Honeycomb you use on protected trees.", new SettingsScreen(List.of(
                                 new ColorPicker("Color", HoneycombTimer.color, "The color of the honeycomb beacon highlight."),
                                 new SliderDouble("Text Scale", 0.0, 1.0, 0.01, HoneycombTimer.scale, "The scale of the honeycomb timer text.")
+                        ))),
+                        new Module("Elusive Highlight", ElusiveHighlight.instance, "Adds a glow effect to elusive mobs.", new SettingsScreen(List.of(
+                                new ColorPicker("Color", ElusiveHighlight.color, "The color of the glow.")
                         )))
                 )),
                 new Category("Dungeons", List.of(
@@ -718,15 +715,10 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                         ))),
                         new Module("Corpse Highlight", CorpseHighlight.instance, "Highlights corpses in the Glacite Mineshafts.", new SettingsScreen(List.of(
                                 new Toggle("Hide Opened", CorpseHighlight.hideOpened, "Removes the highlight from corpses you've already opened."),
-                                new EnumToggle<>("Highlight Style", CorpseHighlight.style, "The style of the corpse highlight."),
-                                new ColorPicker("Lapis Outline", CorpseHighlight.lapisOutline, "The color of the Lapis corpse outline style highlight."),
-                                new ColorPicker("Lapis Fill", CorpseHighlight.lapisFill, "The color of the Lapis corpse fill style highlight."),
-                                new ColorPicker("Tungsten Outline", CorpseHighlight.mineralOutline, "The color of the Tungsten corpse outline style highlight."),
-                                new ColorPicker("Tungsten Fill", CorpseHighlight.mineralFill, "The color of the Tungsten corpse fill style highlight."),
-                                new ColorPicker("Umber Outline", CorpseHighlight.yogOutline, "The color of the Umber corpse outline style highlight."),
-                                new ColorPicker("Umber Fill", CorpseHighlight.yogFill, "The color of the Umber corpse fill style highlight."),
-                                new ColorPicker("Vanguard Outline", CorpseHighlight.vanguardOutline, "The color of the Vanguard corpse outline style highlight."),
-                                new ColorPicker("Vanguard Fill", CorpseHighlight.vanguardFill, "The color of the Vanguard corpse fill style highlight.")
+                                new ColorPicker("Lapis Color", CorpseHighlight.lapisOutline, "The color of the Lapis corpse outline style highlight."),
+                                new ColorPicker("Tungsten Color", CorpseHighlight.mineralOutline, "The color of the Tungsten corpse outline style highlight."),
+                                new ColorPicker("Umber Color", CorpseHighlight.yogOutline, "The color of the Umber corpse outline style highlight."),
+                                new ColorPicker("Vanguard Color", CorpseHighlight.vanguardOutline, "The color of the Vanguard corpse outline style highlight.")
                         ))),
                         new Module("Scatha Mining", ScathaMining.instance, "Scatha mining features.", new SettingsScreen(List.of(
                                 new Toggle("Spawn Alert", ScathaMining.alert, "Alerts you when a Worm/Scatha spawns nearby."),
@@ -857,6 +849,15 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
         parent.child(this.modulesParent);
         root.child(header);
         root.child(parent);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent input) {
+        if (input.isEscape() || this.uiAdapter == null || this.uiAdapter.rootComponent.focusHandler() == null) {
+            return super.keyPressed(input);
+        }
+        this.uiAdapter.rootComponent.focusHandler().focus(this.searchBox, UIComponent.FocusSource.KEYBOARD_CYCLE);
+        return this.searchBox.keyPressed(input);
     }
 
     @Override

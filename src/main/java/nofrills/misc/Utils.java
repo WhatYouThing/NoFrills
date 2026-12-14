@@ -42,7 +42,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -98,11 +97,12 @@ import static nofrills.Main.*;
 
 public class Utils {
     public static final GuiMessageTag noFrillsIndicator = new GuiMessageTag(0x5ca0bf, null, Component.nullToEmpty("Message from NoFrills mod."), "NoFrills Mod");
+    public static final MappedEntityCache<RenderColor> glowCache = new MappedEntityCache<>();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Supplier<ModContainer> modContainer = () -> FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow();
     private static final Cache<String, Pattern> patternCache = CacheBuilder.newBuilder()
-            .expireAfterAccess(Duration.ofHours(1))
-            .maximumSize(1000L)
+            .expireAfterAccess(Duration.ofMinutes(30L))
+            .maximumSize(10000L)
             .build();
     private static final HashSet<String> lootIslands = Sets.newHashSet(
             "Catacombs",
@@ -275,11 +275,11 @@ public class Utils {
     }
 
     public static boolean isInChateau() {
-        return isInZone(Symbols.zoneRift + " Stillgore Château", false) || isInZone(Symbols.zoneRift + " Oubliette", false);
+        return isInZone(Symbols.ZONE_RIFT + " Stillgore Château", false) || isInZone(Symbols.ZONE_RIFT + " Oubliette", false);
     }
 
     public static boolean isOnPrivateIsland() {
-        return isInZone(Symbols.zone + " Your Island", false);
+        return isInZone(Symbols.ZONE + " Your Island", false);
     }
 
     /**
@@ -369,7 +369,8 @@ public class Utils {
 
     public static List<Entity> getOtherEntities(Entity except, AABB box, Predicate<? super Entity> filter) {
         return getEntities().stream()
-                .filter(e -> e != null && e != except && (filter == null || filter.test(e)) && e.getBoundingBox().intersects(box))
+                .filter(e -> e != null && !e.equals(except) && (filter == null || filter.test(e)) && e.getBoundingBox().intersects(box))
+                .sorted(Comparator.comparingInt(e -> Utils.difference(e.getId(), except.getId())))
                 .toList();
     }
 
@@ -379,6 +380,18 @@ public class Utils {
 
     public static List<Entity> getOtherEntities(Entity from, double dist, Predicate<? super Entity> filter) {
         return getOtherEntities(from, AABB.ofSize(from.position(), dist, dist, dist), filter);
+    }
+
+    public static void setGlowing(Entity entity, RenderColor color) {
+        glowCache.add(entity, color);
+    }
+
+    public static boolean isGlowing(Entity entity) {
+        return glowCache.has(entity);
+    }
+
+    public static void resetGlowing(Entity entity) {
+        glowCache.remove(entity);
     }
 
     public static InputConstants.Key getInputKey(String name) {
@@ -517,7 +530,7 @@ public class Utils {
             case "Shiny Necron's Handle" -> "NECRON_HANDLE";
             case "Dusty Travel Scroll to the Kuudra Skull" -> "NETHER_FORTRESS_BOSS_TRAVEL_SCROLL";
             case "Hellstorm Wand" -> "HELLSTORM_STAFF";
-            default -> toID(name.replace(Symbols.dungeonStar, "").trim());
+            default -> toID(name.replace(Symbols.DUNGEON_STAR.toString(), "").trim());
         };
     }
 
@@ -879,16 +892,6 @@ public class Utils {
         return entity.level().clip(context);
     }
 
-    /**
-     * Tries to find the entity that the provided Armor Stand belongs to based on entity ID.
-     */
-    public static Entity getNameTagOwner(Entity armorStand, List<Entity> otherEntities) {
-        return otherEntities.stream()
-                .filter(e -> !(e instanceof ArmorStand))
-                .min(Comparator.comparingInt(e -> Utils.difference(e.getId(), armorStand.getId())))
-                .orElse(null);
-    }
-
     public static List<String> getTabListLines() {
         return SkyblockData.getTabListLines();
     }
@@ -946,14 +949,9 @@ public class Utils {
         return mc.player != null ? mc.player.getMainHandItem() : ItemStack.EMPTY;
     }
 
-    public static String getPlayerName(boolean ignoreNick) {
-        if (ignoreNick) return mc.getUser().getName();
+    public static boolean isPlayerName(String name) {
         String nick = StreamerMode.currentNick.value().trim();
-        return !nick.isBlank() ? nick : mc.getUser().getName();
-    }
-
-    public static String getPlayerName() {
-        return getPlayerName(false);
+        return mc.getUser().getName().equals(name) || (!nick.isBlank() && nick.equals(name));
     }
 
     public static Slot getFocusedSlot() {
@@ -1086,7 +1084,7 @@ public class Utils {
     }
 
     public static MutableComponent ofUserFormatted(String text) {
-        return Component.literal(pattern("&").matcher(text).replaceAll(Symbols.format));
+        return Component.literal(pattern("&").matcher(text).replaceAll(Symbols.FORMAT.toString()));
     }
 
     public static Optional<Style> getStyle(Component text, Predicate<String> predicate) {
@@ -1331,20 +1329,32 @@ public class Utils {
         click(containerId, slotId, 1, ContainerInput.PICKUP);
     }
 
-    public static class Symbols {
-        public static String zone = "\uE067";
-        public static String zoneRift = "\uE020";
-        public static String star = "✯";
-        public static String heart = "❤";
-        public static String dungeonStar = "✪";
-        public static String format = "§";
-        public static String vampLow = "҉";
-        public static String bingo = "Ⓑ";
-        public static String aquatic = "\uE072";
-        public static String magmatic = "\uE07D";
-        public static String critter = "\uE087";
-        public static String twilightPoison = "ᛤ";
-        public static String starredItem = "\uE068";
-        public static String treasureCatch = "\uE025";
+    public enum Symbols {
+        ZONE("\uE067"),
+        ZONE_RIFT("\uE020"),
+        STAR("✯"),
+        HEART("❤"),
+        DUNGEON_STAR("✪"),
+        FORMAT("§"),
+        VAMPIRE("҉"),
+        BINGO("Ⓑ"),
+        AQUATIC("\uE072"),
+        MAGMATIC("\uE07D"),
+        CRITTER("\uE087"),
+        TWILIGHT_POISON("ᛤ"),
+        STARRED_ITEM("\uE068"),
+        TREASURE_CATCH("\uE025"),
+        ELUSIVE("\uE077");
+
+        private final String symbol;
+
+        Symbols(String symbol) {
+            this.symbol = symbol;
+        }
+
+        @Override
+        public String toString() {
+            return symbol;
+        }
     }
 }

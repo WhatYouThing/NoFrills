@@ -28,6 +28,7 @@ public class KillTimer {
                 Utils.infoRaw(Component.literal("Slayer boss took " + Utils.formatDecimal(time * 0.001) + "s ").withStyle(ChatFormatting.GREEN)
                         .append(Component.literal("to kill.").withStyle(ChatFormatting.GREEN))
                 );
+                spawnedAt.set(0L);
             }
             if (SlayerUtil.isSpawnedMessage(event.messagePlain) || SlayerUtil.isQuestStartedMessage(event.msg())) {
                 spawnedAt.set(Instant.now().toEpochMilli());

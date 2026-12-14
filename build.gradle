@@ -31,6 +31,11 @@ repositories {
         name = "jama-maven"
         url = "https://mvn.topobyte.de"
     }
+
+    maven {
+        name = "azureaaron-maven"
+        url = "https://maven.azureaaron.net/releases"
+    }
 }
 
 dependencies {
@@ -45,8 +50,11 @@ dependencies {
     implementation 'com.github.WhatYouThing:owo-lib:26.3-SNAPSHOT'
     include 'com.github.WhatYouThing:owo-lib:26.3-SNAPSHOT'
 
-    implementation("de.topobyte:jama:${project.jama_version}")
+    implementation "de.topobyte:jama:${project.jama_version}"
     include "de.topobyte:jama:${project.jama_version}"
+
+    implementation "net.azureaaron:render-chest:${project.renderchest_version}"
+    include "net.azureaaron:render-chest:${project.renderchest_version}"
 
     annotationProcessor project(":annotationprocessor")
 }

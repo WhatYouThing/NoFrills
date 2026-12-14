@@ -36,15 +36,15 @@ public class StarredMobHighlight {
     }
 
     private static boolean isStarred(String name) {
-        int index = name.indexOf(Utils.Symbols.star);
-        return index != -1 && index == name.lastIndexOf(Utils.Symbols.star);
+        int index = name.indexOf(Utils.Symbols.STAR.toString());
+        return index != -1 && index == name.lastIndexOf(Utils.Symbols.STAR.toString());
     }
 
     @EventHandler
     private static void onNamed(EntityNamedEvent event) {
-        if (instance.isActive() && Utils.isInDungeons() && isStarred(event.namePlain)) {
+        if (instance.isActive() && isStarred(event.namePlain) && Utils.isInDungeons()) {
             List<Entity> otherEntities = Utils.getOtherEntities(event.entity, 0.5, 2.0, 0.5, StarredMobHighlight::isDungeonMob);
-            Entity closest = Utils.getNameTagOwner(event.entity, otherEntities);
+            Entity closest = !otherEntities.isEmpty() ? otherEntities.getFirst() : null;
             if (closest != null && !MinibossHighlight.cache.has(closest)) {
                 cache.add(closest);
             }

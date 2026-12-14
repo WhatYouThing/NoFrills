@@ -82,7 +82,7 @@ public class SlayerUtil {
     public static boolean isSpawner(String name) {
         Matcher matcher = bossSpawnerRegex.matcher(name);
         if (matcher.matches()) {
-            return matcher.group("name").equals(Utils.getPlayerName());
+            return Utils.isPlayerName(matcher.group("name"));
         }
         return false;
     }
@@ -200,7 +200,7 @@ public class SlayerUtil {
         public final AtomicReference<LivingEntity> boss = new AtomicReference<>();
 
         public boolean isMainBoss() {
-            return this.timer.get() != null || this.name.get() != null || this.boss.get() != null;
+            return this.timer.get() != null && this.name.get() != null && this.boss.get() != null;
         }
 
         public void setTimer(Entity timer) {

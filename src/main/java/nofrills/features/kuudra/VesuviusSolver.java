@@ -105,8 +105,7 @@ public class VesuviusSolver {
                 if (KuudraChestValue.salvageValue.value() && KuudraChestValue.salvageAmounts.containsKey(id)) {
                     AtomicInteger stars = new AtomicInteger();
                     text.visit((textStyle, textString) -> {
-                        @SuppressWarnings("LanguageMismatch")
-                        int count = (int) Utils.pattern(Utils.Symbols.dungeonStar).matcher(textString).results().count();
+                        int count = (int) Utils.pattern(Utils.Symbols.DUNGEON_STAR.toString()).matcher(textString).results().count();
                         if (Utils.hasColor(textStyle, ChatFormatting.LIGHT_PURPLE)) {
                             stars.addAndGet(count * 2);
                         } else {

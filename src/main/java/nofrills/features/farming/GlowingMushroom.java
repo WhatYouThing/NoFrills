@@ -48,7 +48,7 @@ public class GlowingMushroom {
     @EventHandler
     private static void onTick(WorldTickEvent event) {
         if (instance.isActive()) {
-            isInCave = SkyblockData.getLocation().equals(Utils.Symbols.zone + " Glowing Mushroom Cave");
+            isInCave = SkyblockData.getLocation().equals(Utils.Symbols.ZONE + " Glowing Mushroom Cave");
             if (!isInCave && !shroomData.isEmpty()) {
                 shroomData.clear();
             }

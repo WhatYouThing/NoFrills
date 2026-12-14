@@ -20,8 +20,8 @@ public class ScathaMining {
     public static final SettingBool alert = new SettingBool(false, "alert", instance.key());
     public static final SettingBool cooldown = new SettingBool(false, "cooldown", instance.key());
 
-    private static final Pattern stonewormPattern = Pattern.compile("\\[Lv[0-9]*] .* Stoneworm [0-9]*" + Utils.Symbols.heart);
-    private static final Pattern scathaPattern = Pattern.compile("\\[Lv[0-9]*] .* Scatha [0-9]*" + Utils.Symbols.heart);
+    private static final Pattern stonewormPattern = Pattern.compile("\\[Lv[0-9]*] .* Stoneworm [0-9]*" + Utils.Symbols.HEART);
+    private static final Pattern scathaPattern = Pattern.compile("\\[Lv[0-9]*] .* Scatha [0-9]*" + Utils.Symbols.HEART);
     private static final EntityCache wormsCache = new EntityCache();
     private static int spawnCooldown = 0;
 

@@ -82,7 +82,7 @@ public class SlayerUtil {
     public static boolean isSpawner(String name) {
         Matcher matcher = bossSpawnerRegex.matcher(name);
         if (matcher.matches()) {
-            return matcher.group("name").equals(Utils.getPlayerName());
+            return Utils.isPlayerName(matcher.group("name"));
         }
         return false;
     }

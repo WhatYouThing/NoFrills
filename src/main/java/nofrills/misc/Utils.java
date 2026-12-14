@@ -949,14 +949,9 @@ public class Utils {
         return mc.player != null ? mc.player.getMainHandItem() : ItemStack.EMPTY;
     }
 
-    public static String getPlayerName(boolean ignoreNick) {
-        if (ignoreNick) return mc.getUser().getName();
+    public static boolean isPlayerName(String name) {
         String nick = StreamerMode.currentNick.value().trim();
-        return !nick.isBlank() ? nick : mc.getUser().getName();
-    }
-
-    public static String getPlayerName() {
-        return getPlayerName(false);
+        return mc.getUser().getName().equals(name) || (!nick.isBlank() && nick.equals(name));
     }
 
     public static Slot getFocusedSlot() {

@@ -8,8 +8,6 @@ import com.google.common.collect.Multimap;
 import com.google.common.collect.Sets;
 import com.google.gson.*;
 import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.minecraft.MinecraftProfileTextures;
-import com.mojang.authlib.minecraft.MinecraftSessionService;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -97,7 +95,7 @@ import static nofrills.Main.*;
 
 public class Utils {
     public static final GuiMessageTag noFrillsIndicator = new GuiMessageTag(0x5ca0bf, null, Component.nullToEmpty("Message from NoFrills mod."), "NoFrills Mod");
-    public static final MappedEntityCache<RenderColor> glowCache = new MappedEntityCache<>();
+    private static final MappedEntityCache<RenderColor> glowCache = new MappedEntityCache<>();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Supplier<ModContainer> modContainer = () -> FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow();
     private static final Cache<String, Pattern> patternCache = CacheBuilder.newBuilder()
@@ -390,6 +388,10 @@ public class Utils {
         return glowCache.has(entity);
     }
 
+    public static Optional<RenderColor> getGlowColor(Entity entity) {
+        return Optional.ofNullable(glowCache.getOrDefault(entity, null));
+    }
+
     public static void resetGlowing(Entity entity) {
         glowCache.remove(entity);
     }
@@ -648,30 +650,6 @@ public class Utils {
         return hasTexturePayload(stack, payload.hashCode());
     }
 
-    public static String getTextureUrl(GameProfile profile) {
-        if (profile != null) {
-            MinecraftSessionService service = mc.services().sessionService();
-            Property property = service.getPackedTextures(profile);
-            MinecraftProfileTextures textures = service.unpackTextures(property);
-            if (textures.skin() != null) {
-                return textures.skin().getUrl();
-            }
-        }
-        return "";
-    }
-
-    public static String getTextureUrl(ItemStack stack) {
-        return getTextureUrl(getTextures(stack));
-    }
-
-    public static boolean isTextureEqual(GameProfile profile, String textureId) {
-        String url = getTextureUrl(profile);
-        if (url != null) {
-            return url.endsWith("texture/" + textureId);
-        }
-        return false;
-    }
-
     public static ResolvableProfile toResolvableProfile(String texturePayload) {
         Multimap<String, Property> properties = ImmutableMultimap.of("textures", new Property("textures", texturePayload));
         GameProfile gameProfile = new GameProfile(UUID.nameUUIDFromBytes(texturePayload.getBytes()), "", new PropertyMap(properties));
@@ -741,6 +719,10 @@ public class Utils {
             }
         }
         return false;
+    }
+
+    public static boolean isSeaCreature(String name) {
+        return name.contains(Symbols.HEART.toString()) && (name.contains(Symbols.AQUATIC.toString()) || name.contains(Symbols.MAGMATIC.toString()));
     }
 
     /**
@@ -1314,35 +1296,6 @@ public class Utils {
     public static void click(int containerId, int slotId, int button, ContainerInput containerInput) {
         if (mc.gameMode != null && mc.player != null) {
             mc.gameMode.handleContainerInput(containerId, slotId, button, containerInput, mc.player);
-        }
-    }
-
-    public enum Symbols {
-        ZONE("\uE067"),
-        ZONE_RIFT("\uE020"),
-        STAR("✯"),
-        HEART("❤"),
-        DUNGEON_STAR("✪"),
-        FORMAT("§"),
-        VAMPIRE("҉"),
-        BINGO("Ⓑ"),
-        AQUATIC("\uE072"),
-        MAGMATIC("\uE07D"),
-        CRITTER("\uE087"),
-        TWILIGHT_POISON("ᛤ"),
-        STARRED_ITEM("\uE068"),
-        TREASURE_CATCH("\uE025"),
-        ELUSIVE("\uE077");
-
-        private final String symbol;
-
-        Symbols(String symbol) {
-            this.symbol = symbol;
-        }
-
-        @Override
-        public String toString() {
-            return symbol;
         }
     }
 }

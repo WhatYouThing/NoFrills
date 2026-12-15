@@ -163,7 +163,7 @@ public class SkyblockData {
                     if (team != null) {
                         String line = ChatFormatting.stripFormatting(team.getPlayerPrefix().getString() + team.getPlayerSuffix().getString()).trim();
                         if (!line.isEmpty()) {
-                            if (line.startsWith(Utils.Symbols.ZONE.toString()) || line.startsWith(Utils.Symbols.ZONE_RIFT.toString())) {
+                            if (line.startsWith(Symbols.ZONE.toString()) || line.startsWith(Symbols.ZONE_RIFT.toString())) {
                                 location = line;
                             }
                             currentLines.add(line);

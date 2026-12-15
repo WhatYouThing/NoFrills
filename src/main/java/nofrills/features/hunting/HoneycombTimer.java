@@ -14,6 +14,7 @@ import nofrills.events.*;
 import nofrills.events.EventListener;
 import nofrills.misc.RenderColor;
 import nofrills.misc.SkyblockData;
+import nofrills.misc.Symbols;
 import nofrills.misc.Utils;
 
 import java.time.Instant;
@@ -39,7 +40,7 @@ public class HoneycombTimer {
 
     @EventHandler
     private static void onNamed(EntityNamedEvent event) {
-        if (instance.isActive() && Utils.isInGalatea() && event.namePlain.startsWith(Utils.Symbols.CRITTER + " Critter in: ")) {
+        if (instance.isActive() && Utils.isInGalatea() && event.namePlain.startsWith(Symbols.CRITTER + " Critter in: ")) {
             if (!data.get().has("waypoints")) {
                 data.get().add("waypoints", new JsonArray());
             }

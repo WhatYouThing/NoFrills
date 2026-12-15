@@ -15,6 +15,7 @@ import nofrills.config.SettingInt;
 import nofrills.events.*;
 import nofrills.misc.ConcurrentHashSet;
 import nofrills.misc.RenderColor;
+import nofrills.misc.Symbols;
 import nofrills.misc.Utils;
 import org.apache.commons.lang3.tuple.Pair;
 
@@ -137,7 +138,7 @@ public class PhantomleafSolver {
         if (instance.isActive() && event.packet instanceof ClientboundSetSubtitleTextPacket(Component text)) {
             if (!Utils.isInGarden()) return;
             String subtitle = Utils.toPlain(text).trim();
-            if (subtitle.startsWith("(") && subtitle.contains(Utils.Symbols.HEART.toString()) && subtitle.endsWith(")")) {
+            if (subtitle.startsWith("(") && subtitle.contains(Symbols.HEART.toString()) && subtitle.endsWith(")")) {
                 ticks = 40;
             }
         }

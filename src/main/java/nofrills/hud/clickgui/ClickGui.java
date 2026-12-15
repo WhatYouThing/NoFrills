@@ -18,8 +18,6 @@ import nofrills.features.dungeons.devicesolvers.DeviceSolvers;
 import nofrills.features.dungeons.devicesolvers.SharpshooterSolver;
 import nofrills.features.dungeons.devicesolvers.SimonSaysSolver;
 import nofrills.features.farming.*;
-import nofrills.features.fishing.RadarSolver;
-import nofrills.features.fishing.RareAnnounce;
 import nofrills.features.general.*;
 import nofrills.features.general.inventorybuttons.InventoryButtons;
 import nofrills.features.general.partycommands.PartyCommands;
@@ -392,31 +390,17 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new Toggle("Dark Auction Warp", DianaSolver.daToggle, "Consider Dark Auction as a valid warp location when using the Warp Keybind."),
                                 new Toggle("Crypt Warp", DianaSolver.cryptToggle, "Consider Crypt as a valid warp location when using the Warp Keybind.")
                         ))),
-                        new Module("Hoppity Solver", HoppitySolver.instance, "Guesses Hoppity egg positions when using your Egglocator.", new SettingsScreen(List.of(
-                                new Toggle("Tracer", HoppitySolver.tracer, "Draws a tracer towards the guess."),
-                                new ColorPicker("Color", HoppitySolver.color, "The color of the guess highlight."),
-                                new ColorPicker("Tracer Color", HoppitySolver.tracerColor, "The color of the guess tracer.")
-                        ))),
                         new Module("Foraging Beacon", BeaconTuningSolver.instance, "Solves the beacon tuning mini-game on foraging islands."),
                         new Module("Anvil Helper", AnvilHelper.instance, "Highlights the enchanted books which you can safely combine while using the anvil.", new SettingsScreen(List.of(
                                 new ColorPicker("Color", AnvilHelper.color, "The color of the highlight.")
                         ))),
                         new Module("Active Pet Highlight", ActivePetHighlight.instance, "Highlights your selected pet while in the pets menu.", new SettingsScreen(
                                 new ColorPicker("Color", ActivePetHighlight.color, "The color of the highlight.")
-                        ))
-                )),
-                new Category("Fishing", List.of(
-                        new Module("Rare Alert", RareAnnounce.instance, "Alerts you, and/or your party when you catch a rare sea creature.", new SettingsScreen(List.of(
-                                new Toggle("Show Title", RareAnnounce.title, "Shows a title on screen with the name of the sea creature."),
-                                new Toggle("Play Sound", RareAnnounce.sound, "Plays a sound effect once you catch a rare sea creature."),
-                                new Toggle("Replace Message", RareAnnounce.replace, "Replaces the catch message of rare sea creatures with colored versions."),
-                                new Toggle("Send Message", RareAnnounce.sendMsg, "Sends a specific message once you catch a rare sea creature."),
-                                new TextInput("Message", RareAnnounce.msg, "The message to send. Replaces {spawnmsg} with the catch message, and {name} with the sea creature name.")
-                        ))),
-                        new Module("Radar Solver", RadarSolver.instance, "Guesses Fishing Hotspot positions when using your Hotspot Radar.", new SettingsScreen(List.of(
-                                new Toggle("Tracer", RadarSolver.tracer, "Draws a tracer towards the guess."),
-                                new ColorPicker("Color", RadarSolver.color, "The color of the guess highlight."),
-                                new ColorPicker("Tracer Color", RadarSolver.tracerColor, "The color of the guess tracer.")
+                        )),
+                        new Module("Hotspot Radar Solver", HotspotRadarSolver.instance, "Guesses Fishing Hotspot positions when using your Hotspot Radar.", new SettingsScreen(List.of(
+                                new Toggle("Tracer", HotspotRadarSolver.tracer, "Draws a tracer towards the guess."),
+                                new ColorPicker("Color", HotspotRadarSolver.color, "The color of the guess highlight."),
+                                new ColorPicker("Tracer Color", HotspotRadarSolver.tracerColor, "The color of the guess tracer.")
                         )))
                 )),
                 new Category("Hunting", List.of(

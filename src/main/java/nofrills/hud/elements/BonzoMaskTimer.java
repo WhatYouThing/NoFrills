@@ -5,6 +5,7 @@ import nofrills.config.Feature;
 import nofrills.events.ChatMsgEvent;
 import nofrills.hud.ListeningHudElement;
 import nofrills.hud.TimerElement;
+import nofrills.misc.Symbols;
 import nofrills.misc.Utils;
 
 import java.util.Optional;
@@ -22,7 +23,7 @@ public final class BonzoMaskTimer extends TimerElement implements ListeningHudEl
 
     @Override
     public void onChatMessage(ChatMsgEvent event) {
-        if (event.msg().replace(Utils.Symbols.STARRED_ITEM + " ", "").equals("Your Bonzo's Mask saved your life!")) {
+        if (event.msg().replace(Symbols.STARRED_ITEM + " ", "").equals("Your Bonzo's Mask saved your life!")) {
             ItemStack helmet = Utils.getEntityHelmet(mc.player);
             Optional<String> line = Utils.getLoreLines(helmet).stream().filter(l -> l.startsWith("Cooldown: ")).findFirst();
             if (line.isPresent()) {

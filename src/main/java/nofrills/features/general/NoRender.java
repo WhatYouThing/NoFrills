@@ -28,6 +28,7 @@ import nofrills.events.EventListener;
 import nofrills.events.SpawnParticleEvent;
 import nofrills.misc.EntityCache;
 import nofrills.misc.SlayerUtil;
+import nofrills.misc.Symbols;
 import nofrills.misc.Utils;
 import org.joml.Vector3f;
 
@@ -74,7 +75,7 @@ public class NoRender {
     public static final SettingBool stuckArrows = new SettingBool(false, "stuckArrows", instance);
 
     public static final AtomicReference<Boolean> isFogEnvironmental = new AtomicReference<>(false);
-    public static final Pattern deadPattern = Pattern.compile(".* 0(?:❤|/.*❤)(?:| " + Utils.Symbols.VAMPIRE + ")");
+    public static final Pattern deadPattern = Pattern.compile(".* 0(?:❤|/.*❤)(?:| " + Symbols.VAMPIRE + ")");
     private static final EntityCache deadEntityCache = new EntityCache();
     private static final HashSet<ParticleType<?>> explosionParticles = Sets.newHashSet(
             ParticleTypes.EXPLOSION,

@@ -7,6 +7,7 @@ import nofrills.config.Feature;
 import nofrills.config.SettingBool;
 import nofrills.events.*;
 import nofrills.misc.EntityCache;
+import nofrills.misc.Symbols;
 import nofrills.misc.Utils;
 
 import java.util.regex.Pattern;
@@ -20,8 +21,8 @@ public class ScathaMining {
     public static final SettingBool alert = new SettingBool(false, "alert", instance.key());
     public static final SettingBool cooldown = new SettingBool(false, "cooldown", instance.key());
 
-    private static final Pattern stonewormPattern = Pattern.compile("\\[Lv[0-9]*] .* Stoneworm [0-9]*" + Utils.Symbols.HEART);
-    private static final Pattern scathaPattern = Pattern.compile("\\[Lv[0-9]*] .* Scatha [0-9]*" + Utils.Symbols.HEART);
+    private static final Pattern stonewormPattern = Pattern.compile("\\[Lv[0-9]*] .* Stoneworm [0-9]*" + Symbols.HEART);
+    private static final Pattern scathaPattern = Pattern.compile("\\[Lv[0-9]*] .* Scatha [0-9]*" + Symbols.HEART);
     private static final EntityCache wormsCache = new EntityCache();
     private static int spawnCooldown = 0;
 

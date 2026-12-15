@@ -8,17 +8,17 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import nofrills.config.*;
 import nofrills.events.*;
 import nofrills.events.EventListener;
-import nofrills.misc.RenderColor;
-import nofrills.misc.SkyblockData;
-import nofrills.misc.Symbols;
-import nofrills.misc.Utils;
+import nofrills.misc.*;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static nofrills.Main.mc;
@@ -29,8 +29,12 @@ public class HoneycombTimer {
 
     public static final SettingColor color = new SettingColor(RenderColor.fromFormat(ChatFormatting.GREEN).withAlpha(0.33f), "color", instance);
     public static final SettingDouble scale = new SettingDouble(0.5, "scale", instance);
+    public static final SettingBool glow = new SettingBool(false, "glow", instance);
+    public static final SettingColor glowColor = new SettingColor(RenderColor.fromFormat(ChatFormatting.GOLD), "glowColor", instance);
 
     private static final DataFile data = Config.getDataFile("HoneycombTimer.json");
+    private static final Pattern spawnPattern = Pattern.compile("HONEY TREE! (?:A |An |)(?<name>.*) has appeared .*!");
+    private static final ConcurrentHashSet<String> mobCache = new ConcurrentHashSet<>();
     private static List<Honeycomb> activeHoneycombs = new ArrayList<>();
 
     private static BlockPos getHoneycombPos(JsonElement element) {
@@ -38,32 +42,44 @@ public class HoneycombTimer {
         return new BlockPos(honeycomb.get("x").getAsInt(), honeycomb.get("y").getAsInt(), honeycomb.get("z").getAsInt());
     }
 
+    private static boolean isHoneyMob(String name) {
+        return (name.contains(Symbols.CRITTER.get()) || name.contains(Symbols.HEART.get())) && mobCache.stream().anyMatch(name::contains);
+    }
+
     @EventHandler
     private static void onNamed(EntityNamedEvent event) {
-        if (instance.isActive() && Utils.isInGalatea() && event.namePlain.startsWith(Symbols.CRITTER + " Critter in: ")) {
-            if (!data.get().has("waypoints")) {
-                data.get().add("waypoints", new JsonArray());
-            }
-            JsonArray waypoints = data.get().get("waypoints").getAsJsonArray();
-            BlockPos ground = Utils.findGround(BlockPos.containing(event.entity.position()), 6);
-            String timeString = event.namePlain.substring(event.namePlain.indexOf(":") + 2);
-            if (timeString.equals("1s")) {
-                return; // the time sits at 1 second when the tree is approached after the honeycomb is done
-            }
-            Calendar time = Utils.parseTime(timeString);
-            Optional<JsonElement> element = waypoints.asList().stream().filter(e -> getHoneycombPos(e).equals(ground)).findFirst();
-            if (element.isPresent()) {
-                JsonObject object = element.get().getAsJsonObject();
-                object.addProperty("timestamp", time.getTimeInMillis());
-            } else {
-                JsonObject object = new JsonObject();
-                object.addProperty("timestamp", time.getTimeInMillis());
-                object.addProperty("area", SkyblockData.getArea());
-                object.addProperty("x", ground.getX());
-                object.addProperty("y", ground.getY());
-                object.addProperty("z", ground.getZ());
-                object.addProperty("done", false);
-                waypoints.add(object);
+        if (instance.isActive() && Utils.isInGalatea()) {
+            if (glow.value() && isHoneyMob(event.namePlain)) {
+                List<Entity> otherEntities = Utils.getOtherEntities(event.entity, 1.0, 6.0, 1.0, Utils::isNormalOrSkullMob);
+                Entity closest = !otherEntities.isEmpty() ? otherEntities.getFirst() : null;
+                if (closest != null) {
+                    Utils.setGlowing(closest, glowColor.value());
+                }
+            } else if (event.namePlain.startsWith(Symbols.CRITTER + " Critter in: ")) {
+                if (!data.get().has("waypoints")) {
+                    data.get().add("waypoints", new JsonArray());
+                }
+                JsonArray waypoints = data.get().get("waypoints").getAsJsonArray();
+                BlockPos ground = Utils.findGround(BlockPos.containing(event.entity.position()), 6);
+                String timeString = event.namePlain.substring(event.namePlain.indexOf(":") + 2);
+                if (timeString.equals("1s")) {
+                    return;
+                }
+                Calendar time = Utils.parseTime(timeString);
+                Optional<JsonElement> element = waypoints.asList().stream().filter(e -> getHoneycombPos(e).equals(ground)).findFirst();
+                if (element.isPresent()) {
+                    JsonObject object = element.get().getAsJsonObject();
+                    object.addProperty("timestamp", time.getTimeInMillis());
+                } else {
+                    JsonObject object = new JsonObject();
+                    object.addProperty("timestamp", time.getTimeInMillis());
+                    object.addProperty("area", SkyblockData.getArea());
+                    object.addProperty("x", ground.getX());
+                    object.addProperty("y", ground.getY());
+                    object.addProperty("z", ground.getZ());
+                    object.addProperty("done", false);
+                    waypoints.add(object);
+                }
             }
         }
     }
@@ -72,10 +88,6 @@ public class HoneycombTimer {
     private static void onTick(WorldTickEvent event) {
         if (instance.isActive() && mc.player != null && Utils.isInSkyblock() && data.get().has("waypoints")) {
             List<JsonElement> waypoints = data.get().get("waypoints").getAsJsonArray().asList();
-            waypoints.removeIf(e -> {
-                JsonObject waypoint = e.getAsJsonObject();
-                return waypoint.get("done").getAsBoolean() && Vec3.atCenterOf(getHoneycombPos(waypoint)).distanceTo(mc.player.position()) <= 10.0;
-            });
             Set<String> areas = waypoints.stream().map(e -> e.getAsJsonObject().get("area").getAsString()).collect(Collectors.toSet());
             List<Honeycomb> list = new ArrayList<>();
             long now = Instant.now().toEpochMilli();
@@ -86,8 +98,9 @@ public class HoneycombTimer {
                     JsonObject waypoint = areaWaypoints.get(i).getAsJsonObject();
                     long timestamp = waypoint.get("timestamp").getAsLong();
                     if (timestamp <= now && !waypoint.get("done").getAsBoolean()) {
-                        String msg = Utils.format("Honeycomb #{} on island {} is now ready.", i + 1, area);
-                        Utils.infoRaw(Component.literal(msg).withStyle(ChatFormatting.GREEN));
+                        Utils.infoRaw(Component.literal(Utils.format("Honeycomb #{} on island {} is now ready.", i + 1, area))
+                                .withStyle(ChatFormatting.GREEN)
+                        );
                         waypoint.addProperty("done", true);
                     }
                     if (area.equals(SkyblockData.getArea())) {
@@ -96,6 +109,23 @@ public class HoneycombTimer {
                 }
             }
             activeHoneycombs = list;
+        }
+    }
+
+    @EventHandler
+    private static void onMsg(ChatMsgEvent event) {
+        if (instance.isActive() && mc.player != null && Utils.isInGalatea()) {
+            Matcher matcher = spawnPattern.matcher(event.msg());
+            if (!matcher.matches()) return;
+            String name = matcher.group("name");
+            if (name != null) {
+                mobCache.add(Utils.hasItemQuantity(name) ? name.substring(0, name.lastIndexOf("x")).trim() : name);
+            }
+            List<JsonElement> waypoints = data.get().get("waypoints").getAsJsonArray().asList();
+            waypoints.stream()
+                    .filter(w -> w.getAsJsonObject().get("done").getAsBoolean())
+                    .min(Comparator.comparingDouble(w -> Vec3.atCenterOf(getHoneycombPos(w)).distanceTo(mc.player.position())))
+                    .ifPresent(waypoints::remove);
         }
     }
 

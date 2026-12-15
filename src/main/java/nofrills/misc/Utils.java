@@ -40,6 +40,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -47,6 +48,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.ResolvableProfile;
@@ -342,6 +344,14 @@ public class Utils {
             return !isPlayer(player) && player.isAlive();
         }
         return entity instanceof LivingEntity && entity.isAlive();
+    }
+
+    public static boolean isNormalOrSkullMob(Entity entity) {
+        if (entity instanceof ArmorStand stand) {
+            ItemStack helmet = getEntityHelmet(stand);
+            return !helmet.isEmpty() && helmet.is(Items.PLAYER_HEAD) && stand.isMarker() && !stand.isBaby() && stand.isHolding(ItemStack::isEmpty);
+        }
+        return isMob(entity) && !entity.isInvisible();
     }
 
     public static boolean isBaseHealth(LivingEntity entity, float health) {

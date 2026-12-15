@@ -32,18 +32,10 @@ public class ElusiveHighlight {
             1917445206
     );
 
-    private static boolean isMob(Entity entity) {
-        if (entity instanceof ArmorStand stand) {
-            ItemStack helmet = Utils.getEntityHelmet(stand);
-            return !helmet.isEmpty() && helmet.is(Items.PLAYER_HEAD) && stand.isMarker() && !stand.isBaby() && stand.isHolding(ItemStack::isEmpty);
-        }
-        return Utils.isMob(entity) && !entity.isInvisible();
-    }
-
     @EventHandler
     private static void onNamed(EntityNamedEvent event) {
         if (instance.isActive() && event.namePlain.contains(Symbols.ELUSIVE.toString()) && event.namePlain.contains(Symbols.HEART.toString())) {
-            List<Entity> otherEntities = Utils.getOtherEntities(event.entity, 1.0, 5.0, 1.0, ElusiveHighlight::isMob);
+            List<Entity> otherEntities = Utils.getOtherEntities(event.entity, 1.0, 6.0, 1.0, Utils::isNormalOrSkullMob);
             Entity closest = !otherEntities.isEmpty() ? otherEntities.getFirst() : null;
             if (closest != null) {
                 if (closest.isPassenger()) {

@@ -421,7 +421,9 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                         new Module("Huntaxe Lock", HuntaxeLock.instance, "Requires you to double right click with your Huntaxe to be able to open the GUI."),
                         new Module("Honeycomb Timer", HoneycombTimer.instance, "Adds timers, beacons, and chat reminders for the Pots of Honeycomb you use on protected trees.", new SettingsScreen(List.of(
                                 new ColorPicker("Color", HoneycombTimer.color, "The color of the honeycomb beacon highlight."),
-                                new SliderDouble("Text Scale", 0.0, 1.0, 0.01, HoneycombTimer.scale, "The scale of the honeycomb timer text.")
+                                new SliderDouble("Text Scale", 0.0, 1.0, 0.01, HoneycombTimer.scale, "The scale of the honeycomb timer text."),
+                                new Toggle("Glow Mobs", HoneycombTimer.glow, "Applies a glow to mobs spawned by your honeycombs."),
+                                new ColorPicker("Glow Color", HoneycombTimer.glowColor, "The color of the mob glow.")
                         ))),
                         new Module("Elusive Highlight", ElusiveHighlight.instance, "Adds a glow effect to elusive mobs.", new SettingsScreen(List.of(
                                 new ColorPicker("Color", ElusiveHighlight.color, "The color of the glow.")

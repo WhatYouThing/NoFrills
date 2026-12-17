@@ -797,11 +797,12 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
             this.searchBox.setSuggestion(s.isEmpty() ? "Search..." : "");
             this.updateCategories(Optional.ofNullable(lastCategory.get()).orElse(this.categories.getFirst()));
         });
+        int listHeight = Math.max((int) (mc.getWindow().getGuiScaledHeight() * 0.67), 180);
         FlowLayout parent = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
         parent.surface(Surface.flat(RenderColor.DARK_GRAY.scaled(0.25f).argb())).padding(Insets.of(0, 10, 10, 10));
         this.categoriesParent = new ScrollStickyContainer<>(
                 Sizing.content(),
-                Sizing.fixed(180),
+                Sizing.fixed(listHeight),
                 UIContainers.verticalFlow(Sizing.content(), Sizing.content())
         );
         this.categoriesParent
@@ -814,7 +815,7 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                 .horizontalSizing(Sizing.fixed(90));
         this.modulesParent = new ScrollStickyContainer<>(
                 Sizing.content(),
-                Sizing.fixed(180),
+                Sizing.fixed(listHeight),
                 UIContainers.verticalFlow(Sizing.content(), Sizing.content())
         );
         this.modulesParent

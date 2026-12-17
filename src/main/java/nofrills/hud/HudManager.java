@@ -57,6 +57,7 @@ public class HudManager {
             new BobbinTime(),
             new SlayerCocoonTimer(),
             new ChestCounter(),
+            new ShaftEnterTimer(),
             dungeonMap,
             pickAbilityTimer,
             petDisplay,

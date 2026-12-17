@@ -1151,17 +1151,17 @@ public class Utils {
         }
     }
 
-    public static String parseDate(Calendar calendar) {
+    public static String formatDate(Calendar calendar) {
         return format("{} {}",
                 calendar.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.LONG, Locale.getDefault()),
                 DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, Locale.getDefault()).format(calendar.getTime())
         );
     }
 
-    public static String parseDate(long timestamp) {
+    public static String formatDate(long timestamp) {
         Calendar calendar = Calendar.getInstance();
         calendar.setTimeInMillis(timestamp);
-        return parseDate(calendar);
+        return formatDate(calendar);
     }
 
     public static int difference(int first, int second) {

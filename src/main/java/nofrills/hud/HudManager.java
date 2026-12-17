@@ -56,6 +56,7 @@ public class HudManager {
             new Legion(),
             new BobbinTime(),
             new SlayerCocoonTimer(),
+            new ChestCounter(),
             dungeonMap,
             pickAbilityTimer,
             petDisplay,
@@ -170,6 +171,11 @@ public class HudManager {
     @EventHandler
     private static void onInventory(InventoryUpdateEvent event) {
         forEachListening(element -> element.onInventoryUpdate(event));
+    }
+
+    @EventHandler
+    private static void onTabList(TabListUpdateEvent event) {
+        forEachListening(element -> element.onTabListUpdate(event));
     }
 
     @EventHandler

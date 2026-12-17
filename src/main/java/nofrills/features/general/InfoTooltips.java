@@ -43,7 +43,7 @@ public class InfoTooltips {
                 if (timestamp != 0) {
                     Calendar calendar = Calendar.getInstance();
                     calendar.setTimeInMillis(timestamp);
-                    event.addLine(Utils.getShortTag().append(Utils.format("§bCreated: §6{}", Utils.parseDate(calendar))));
+                    event.addLine(Utils.getShortTag().append(Utils.format("§bCreated: §6{}", Utils.formatDate(calendar))));
                 }
             }
             if (hexColor.value()) {

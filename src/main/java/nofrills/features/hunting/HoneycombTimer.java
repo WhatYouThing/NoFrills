@@ -17,6 +17,7 @@ import nofrills.misc.*;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -30,12 +31,12 @@ public class HoneycombTimer {
     public static final SettingColor color = new SettingColor(RenderColor.fromFormat(ChatFormatting.GREEN).withAlpha(0.33f), "color", instance);
     public static final SettingDouble scale = new SettingDouble(0.5, "scale", instance);
     public static final SettingBool glow = new SettingBool(false, "glow", instance);
-    public static final SettingColor glowColor = new SettingColor(RenderColor.fromFormat(ChatFormatting.GOLD), "glowColor", instance);
+    public static final SettingColor glowColor = new SettingColor(RenderColor.fromFormat(ChatFormatting.YELLOW), "glowColor", instance);
 
     private static final DataFile data = Config.getDataFile("HoneycombTimer.json");
     private static final Pattern spawnPattern = Pattern.compile("HONEY TREE! (?:A |An |)(?<name>.*) has appeared .*!");
     private static final ConcurrentHashSet<String> mobCache = new ConcurrentHashSet<>();
-    private static List<Honeycomb> activeHoneycombs = new ArrayList<>();
+    private static final AtomicReference<List<Honeycomb>> activeHoneycombs = new AtomicReference<>(new ArrayList<>());
 
     private static BlockPos getHoneycombPos(JsonElement element) {
         JsonObject honeycomb = element.getAsJsonObject();
@@ -108,7 +109,7 @@ public class HoneycombTimer {
                     }
                 }
             }
-            activeHoneycombs = list;
+            activeHoneycombs.set(list);
         }
     }
 
@@ -131,8 +132,9 @@ public class HoneycombTimer {
 
     @EventHandler
     private static void onRender(WorldRenderEvent event) {
-        if (instance.isActive() && !activeHoneycombs.isEmpty()) {
-            List<Honeycomb> honeycombs = activeHoneycombs;
+        if (instance.isActive()) {
+            List<Honeycomb> honeycombs = activeHoneycombs.get();
+            if (honeycombs.isEmpty()) return;
             long timestamp = Instant.now().toEpochMilli();
             for (Honeycomb honeycomb : honeycombs) {
                 long timeLeft = honeycomb.timestamp() - timestamp;
@@ -147,7 +149,7 @@ public class HoneycombTimer {
 
     @EventHandler
     private static void onJoin(ServerJoinEvent event) {
-        activeHoneycombs = new ArrayList<>();
+        activeHoneycombs.set(new ArrayList<>());
     }
 
     public record Honeycomb(BlockPos pos, long timestamp, String area) {

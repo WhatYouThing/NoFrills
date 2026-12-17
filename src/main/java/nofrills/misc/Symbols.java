@@ -15,7 +15,8 @@ public enum Symbols {
     TWILIGHT_POISON("ᛤ"),
     STARRED_ITEM("\uE068"),
     TREASURE_CATCH("\uE025"),
-    ELUSIVE("\uE077");
+    ELUSIVE("\uE077"),
+    CHECKMARK("✔");
 
     private final String symbol;
 

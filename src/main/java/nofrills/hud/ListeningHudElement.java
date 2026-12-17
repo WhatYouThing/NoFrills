@@ -39,4 +39,7 @@ public interface ListeningHudElement {
 
     default void onSlotClick(SlotClickEvent event) {
     }
+
+    default void onTabListUpdate(TabListUpdateEvent event) {
+    }
 }

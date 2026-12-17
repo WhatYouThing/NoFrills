@@ -26,7 +26,6 @@ import nofrills.features.tweaks.AnimationFix;
 import nofrills.features.tweaks.DisconnectFix;
 import nofrills.features.tweaks.NoConfirmScreen;
 import nofrills.hud.HudManager;
-import nofrills.misc.SkyblockData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -43,7 +42,7 @@ import static nofrills.Main.*;
 public class ClientPacketListenerMixin {
 
     @Inject(method = "handleSetEntityData", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/syncher/SynchedEntityData;assignValues(Ljava/util/List;)V"))
-    private void onPreTrackerUpdate(ClientboundSetEntityDataPacket packet, CallbackInfo ci, @Local Entity ent) {
+    private void onPreTrackerUpdate(ClientboundSetEntityDataPacket packet, CallbackInfo ci, @Local(name = "entity") Entity ent) {
         if (ent.equals(mc.player) && AnimationFix.active()) {
             for (SynchedEntityData.DataValue<?> entry : new ArrayList<>(packet.packedItems())) {
                 if (entry.serializer().equals(EntityDataSerializers.POSE)) {
@@ -115,7 +114,7 @@ public class ClientPacketListenerMixin {
     }
 
     @WrapOperation(method = "handleTakeItemEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/ParticleEngine;add(Lnet/minecraft/client/particle/Particle;)V"))
-    private void onAddPickupParticle(ParticleEngine instance, Particle p, Operation<Void> original, @Local Entity entity) {
+    private void onAddPickupParticle(ParticleEngine instance, Particle p, Operation<Void> original, @Local(name = "from") Entity entity) {
         if (NoRender.instance.isActive() && NoRender.expOrbs.value() && entity instanceof ExperienceOrb) {
             return;
         }
@@ -124,26 +123,26 @@ public class ClientPacketListenerMixin {
 
     @Inject(method = "handleAddObjective", at = @At("TAIL"))
     private void onObjectiveUpdate(ClientboundSetObjectivePacket packet, CallbackInfo ci) {
-        SkyblockData.updateObjective();
+        eventBus.post(new ObjectiveUpdateEvent(packet));
     }
 
     @Inject(method = "handleSetPlayerTeamPacket", at = @At("TAIL"))
     private void onScoreUpdate(ClientboundSetPlayerTeamPacket packet, CallbackInfo ci) {
-        SkyblockData.markScoreboardDirty();
+        eventBus.post(new ScoreboardUpdateEvent(packet));
     }
 
     @Inject(method = "handlePlayerInfoUpdate", at = @At("TAIL"))
     private void onTabListUpdate(ClientboundPlayerInfoUpdatePacket packet, CallbackInfo ci) {
-        SkyblockData.markTabListDirty();
+        eventBus.post(new TabListUpdateEvent(packet));
     }
 
     @Inject(method = "handlePlayerInfoUpdate", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/social/PlayerSocialManager;addPlayer(Lnet/minecraft/client/multiplayer/PlayerInfo;)V"))
-    private void onTabListAddPlayer(ClientboundPlayerInfoUpdatePacket packet, CallbackInfo ci, @Local PlayerInfo info, @Local ClientboundPlayerInfoUpdatePacket.Entry entry) {
+    private void onTabListAddPlayer(ClientboundPlayerInfoUpdatePacket packet, CallbackInfo ci, @Local(name = "playerInfo") PlayerInfo info, @Local(name = "entry") ClientboundPlayerInfoUpdatePacket.Entry entry) {
         eventBus.post(new PlayerJoinedEvent(entry.profileId(), info));
     }
 
     @Inject(method = "handlePlayerInfoRemove", at = @At(value = "INVOKE", target = "Ljava/util/Set;remove(Ljava/lang/Object;)Z"))
-    private void onTabListRemove(ClientboundPlayerInfoRemovePacket packet, CallbackInfo ci, @Local UUID uuid, @Local PlayerInfo info) {
+    private void onTabListRemove(ClientboundPlayerInfoRemovePacket packet, CallbackInfo ci, @Local(name = "profileId") UUID uuid, @Local(name = "info") PlayerInfo info) {
         eventBus.post(new PlayerLeftEvent(uuid, info));
     }
 

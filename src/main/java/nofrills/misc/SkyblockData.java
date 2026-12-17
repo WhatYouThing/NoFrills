@@ -3,7 +3,6 @@ package nofrills.misc;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.EventPriority;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
@@ -50,8 +49,7 @@ public class SkyblockData {
             new InstanceType("t4", "KUUDRA_FIERY"),
             new InstanceType("t5", "KUUDRA_INFERNAL")
     );
-    private static final Pattern dungeonScoreRegex = Pattern.compile("Team Score: [0-9]* \\(.*\\)");
-    private static final Pattern kuudraTokensRegex = Pattern.compile("Tokens Earned: [0-9]*");
+    private static final Pattern areaPattern = Pattern.compile("(?:Area|Dungeon): (?<name>.*)");
     private static final ConcurrentHashSet<String> knownAreas = new ConcurrentHashSet<>();
     private static String location = "";
     private static String area = "";
@@ -111,24 +109,20 @@ public class SkyblockData {
         Utils.sendPingPacket();
     }
 
-    public static void markTabListDirty() {
-        tabListDirty = true;
-    }
-
     private static void updateTabListIfDirty() {
-        List<String> lines = new ArrayList<>();
-        for (PlayerInfo entry : mc.gui.hud.getTabList().getPlayerInfos()) {
-            if (entry.getTabListDisplayName() != null) {
-                String name = Utils.toPlain(entry.getTabListDisplayName()).trim();
-                if (name.isEmpty()) continue;
-                if (name.startsWith("Area: ") || name.startsWith("Dungeon: ")) {
-                    area = name.split(":", 2)[1].trim();
-                    knownAreas.add(area);
-                }
-                lines.add(name);
-            }
-        }
-        tabListLines = lines;
+        tabListLines = mc.gui.hud.getTabList().getPlayerInfos().stream()
+                .filter(e -> e.getTabListDisplayName() != null)
+                .map(e -> Utils.toPlain(e.getTabListDisplayName()).trim())
+                .filter(s -> !s.isEmpty())
+                .toList();
+        String currentArea = tabListLines.stream()
+                .map(areaPattern::matcher)
+                .filter(Matcher::matches)
+                .findFirst()
+                .map(m -> m.group("name"))
+                .orElse("");
+        area = currentArea;
+        if (!currentArea.isEmpty()) knownAreas.add(currentArea);
     }
 
     private static void updateTabList() {
@@ -136,20 +130,6 @@ public class SkyblockData {
             updateTabListIfDirty();
             tabListDirty = false;
         }
-    }
-
-    public static void updateObjective() {
-        if (mc.player != null) {
-            Scoreboard scoreboard = mc.player.connection.scoreboard();
-            Objective objective = scoreboard.getDisplayObjective(DisplaySlot.BY_ID.apply(1));
-            if (objective != null) {
-                inSkyblock = Utils.toPlain(objective.getDisplayName()).contains("SKYBLOCK");
-            }
-        }
-    }
-
-    public static void markScoreboardDirty() {
-        scoreboardDirty = true;
     }
 
     private static void updateScoreboardIfDirty() {
@@ -183,12 +163,33 @@ public class SkyblockData {
         }
     }
 
+
+    @EventHandler
+    private static void onObjective(ObjectiveUpdateEvent event) {
+        if (mc.player != null) {
+            Scoreboard scoreboard = mc.player.connection.scoreboard();
+            Objective objective = scoreboard.getDisplayObjective(DisplaySlot.BY_ID.apply(1));
+            if (objective != null) {
+                inSkyblock = Utils.toPlain(objective.getDisplayName()).contains("SKYBLOCK");
+            }
+        }
+    }
+
+    @EventHandler
+    private static void onScoreboard(ScoreboardUpdateEvent event) {
+        scoreboardDirty = true;
+    }
+
+    @EventHandler
+    private static void onTabList(TabListUpdateEvent event) {
+        tabListDirty = true;
+    }
+
     @EventHandler
     private static void onChat(ChatMsgEvent event) {
-        if (!instanceOver) {
-            if (Utils.isInDungeons() && dungeonScoreRegex.matcher(event.messagePlain.trim()).matches()) {
-                instanceOver = true;
-            } else if (Utils.isInKuudra() && kuudraTokensRegex.matcher(event.messagePlain.trim()).matches()) {
+        if (!instanceOver && (Utils.isInDungeons() || Utils.isInKuudra())) {
+            String msg = event.messagePlain.trim();
+            if (DungeonUtil.isScoreMessage(msg) || KuudraUtil.isTokensMessage(msg)) {
                 instanceOver = true;
             }
         }

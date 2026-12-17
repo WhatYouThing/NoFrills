@@ -14,7 +14,7 @@ import nofrills.events.WorldRenderEvent;
 import nofrills.events.WorldTickEvent;
 import nofrills.misc.RenderColor;
 import nofrills.misc.SkyblockData;
-import nofrills.misc.Utils;
+import nofrills.misc.Symbols;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +48,7 @@ public class GlowingMushroom {
     @EventHandler
     private static void onTick(WorldTickEvent event) {
         if (instance.isActive()) {
-            isInCave = SkyblockData.getLocation().equals(Utils.Symbols.ZONE + " Glowing Mushroom Cave");
+            isInCave = SkyblockData.getLocation().equals(Symbols.ZONE + " Glowing Mushroom Cave");
             if (!isInCave && !shroomData.isEmpty()) {
                 shroomData.clear();
             }

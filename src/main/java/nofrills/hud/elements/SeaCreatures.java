@@ -9,7 +9,6 @@ import nofrills.hud.ListeningHudElement;
 import nofrills.hud.SimpleTextElement;
 import nofrills.hud.clickgui.settings.Toggle;
 import nofrills.misc.EntityCache;
-import nofrills.misc.SeaCreatureData;
 import nofrills.misc.Utils;
 
 import java.util.List;
@@ -43,7 +42,7 @@ public final class SeaCreatures extends SimpleTextElement implements ListeningHu
 
     @Override
     public void onEntityNamed(EntityNamedEvent event) {
-        if (SeaCreatureData.isSeaCreature(event.namePlain) && !Utils.isInDungeons()) {
+        if (Utils.isSeaCreature(event.namePlain) && !Utils.isInDungeons()) {
             this.cache.add(event.entity);
         }
     }

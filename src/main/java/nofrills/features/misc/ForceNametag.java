@@ -19,6 +19,6 @@ public class ForceNametag {
     }
 
     public static boolean isAffected(Entity entity) {
-        return (self.value() && entity.equals(mc.player)) || (entity instanceof Player player && Utils.isPlayer(player));
+        return (self.value() && entity.equals(mc.player)) || (!entity.equals(mc.player) && entity instanceof Player player && Utils.isPlayer(player));
     }
 }

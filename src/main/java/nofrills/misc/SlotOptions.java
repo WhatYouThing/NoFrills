@@ -16,9 +16,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public class SlotOptions {
     public static final ItemStack BACKGROUND = stackWithName(Items.STAINED_GLASS_PANE.black().getDefaultInstance(), " ");
     public static final ItemStack SOLID_BACKGROUND = stackWithName(Items.CONCRETE.gray().getDefaultInstance(), " ");
-    public static final ItemStack FIRST = stackWithName(Items.CONCRETE.lime().getDefaultInstance(), Utils.Symbols.FORMAT + "aClick here!");
-    public static final ItemStack SECOND = stackWithName(Items.CONCRETE.orange().getDefaultInstance(), Utils.Symbols.FORMAT + "9Click next.");
-    public static final ItemStack THIRD = stackWithName(Items.CONCRETE.red().getDefaultInstance(), Utils.Symbols.FORMAT + "cClick after.");
+    public static final ItemStack FIRST = stackWithName(Items.CONCRETE.lime().getDefaultInstance(), Symbols.FORMAT + "aClick here!");
+    public static final ItemStack SECOND = stackWithName(Items.CONCRETE.orange().getDefaultInstance(), Symbols.FORMAT + "9Click next.");
+    public static final ItemStack THIRD = stackWithName(Items.CONCRETE.red().getDefaultInstance(), Symbols.FORMAT + "cClick after.");
     public static final ConcurrentHashMap<Slot, Flags> slotFlags = new ConcurrentHashMap<>();
 
     public static ItemStack stackWithName(ItemStack stack, String name) {

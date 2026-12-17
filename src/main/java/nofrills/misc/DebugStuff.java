@@ -2,6 +2,7 @@ package nofrills.misc;
 
 import com.mojang.authlib.minecraft.MinecraftProfileTextures;
 import com.mojang.authlib.minecraft.SessionService;
+import com.mojang.authlib.properties.Property;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.EventPriority;
 import net.minecraft.client.gui.components.LerpingBossEvent;
@@ -73,7 +74,13 @@ public class DebugStuff {
                         Optional<String> payload = Utils.getTexturePayload(profile.partialProfile());
                         Vec3 pos = living.position();
                         LOGGER.info(Utils.format("\n\tURL - {}\n\tPayload - {}\n\tPayload hashcode - {}\n\tSlot - {}\n\tEntity Name - {}\n\tHead Name - {}\n\tPosition - {} {} {}",
-                                Utils.getTextureUrl(profile.partialProfile()),
+                                payload.map(s -> {
+                                    MinecraftProfileTextures profileTextures = mc.services().sessionService().unpackTextures(new Property("textures", s));
+                                    if (profileTextures.skin() != null && profileTextures.skin().getUrl() != null) {
+                                        return profileTextures.skin().getUrl();
+                                    }
+                                    return "";
+                                }).orElse(""),
                                 payload.orElse("null"),
                                 payload.orElse("").hashCode(),
                                 Utils.toUpper(slot.name()),

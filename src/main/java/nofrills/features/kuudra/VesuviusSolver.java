@@ -12,10 +12,7 @@ import nofrills.events.EventListener;
 import nofrills.events.ScreenOpenEvent;
 import nofrills.events.SlotUpdateEvent;
 import nofrills.events.TooltipRenderEvent;
-import nofrills.misc.NoFrillsAPI;
-import nofrills.misc.RenderColor;
-import nofrills.misc.SlotOptions;
-import nofrills.misc.Utils;
+import nofrills.misc.*;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -105,7 +102,7 @@ public class VesuviusSolver {
                 if (KuudraChestValue.salvageValue.value() && KuudraChestValue.salvageAmounts.containsKey(id)) {
                     AtomicInteger stars = new AtomicInteger();
                     text.visit((textStyle, textString) -> {
-                        int count = (int) Utils.pattern(Utils.Symbols.DUNGEON_STAR.toString()).matcher(textString).results().count();
+                        int count = (int) Utils.pattern(Symbols.DUNGEON_STAR.toString()).matcher(textString).results().count();
                         if (Utils.hasColor(textStyle, ChatFormatting.LIGHT_PURPLE)) {
                             stars.addAndGet(count * 2);
                         } else {

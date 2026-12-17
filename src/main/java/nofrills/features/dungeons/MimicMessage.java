@@ -1,6 +1,5 @@
 package nofrills.features.dungeons;
 
-import com.mojang.authlib.GameProfile;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import nofrills.config.Feature;
@@ -31,8 +30,7 @@ public class MimicMessage {
     @EventHandler
     private static void onEntity(EntityUpdatedEvent event) {
         if (!mimic && event.entity instanceof Zombie zombie && zombie.isBaby() && Utils.isInDungeons()) {
-            GameProfile textures = Utils.getTextures(Utils.getEntityArmor(zombie).getFirst());
-            if (Utils.isTextureEqual(textures, "e19c12543bc7792605ef68e1f8749ae8f2a381d9085d4d4b780ba1282d3597a0")) {
+            if (Utils.hasTexturePayload(Utils.getEntityHelmet(zombie), -2056035516)) {
                 cache.add(zombie);
             }
             if (zombie.isDeadOrDying() && cache.has(zombie)) {

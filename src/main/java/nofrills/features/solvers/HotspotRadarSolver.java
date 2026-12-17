@@ -1,4 +1,4 @@
-package nofrills.features.fishing;
+package nofrills.features.solvers;
 
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.network.chat.Component;
@@ -12,7 +12,7 @@ import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
 
 @EventListener
-public class RadarSolver {
+public class HotspotRadarSolver {
     public static final Feature instance = new Feature("radarSolver");
 
     public static final SettingBool tracer = new SettingBool(false, "tracer", instance);

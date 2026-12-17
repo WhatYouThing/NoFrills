@@ -3,13 +3,12 @@ package nofrills.features.dungeons;
 import meteordevelopment.orbit.EventHandler;
 import nofrills.config.*;
 import nofrills.events.*;
-import nofrills.misc.ConcurrentHashSet;
-import nofrills.misc.DungeonUtil;
-import nofrills.misc.SkyblockData;
-import nofrills.misc.Utils;
+import nofrills.misc.*;
 
+import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static nofrills.Main.mc;
 
@@ -36,31 +35,21 @@ public class ScoreCalculator {
             "bonus"
     );
     private static final ConcurrentHashSet<String> batKills = new ConcurrentHashSet<>();
+    private static final Pattern clearedPattern = Pattern.compile("Cleared: (?<value>[0-9]*)% \\([0-9]*\\)");
+    private static final Pattern secretsFoundPattern = Pattern.compile("Secrets Found: (?<value>[0-9]*(\\.[0-9]*)?)%");
+    private static final Pattern completedRoomsPattern = Pattern.compile("Completed Rooms: (?<value>[0-9]*)");
+    private static final Pattern timePattern = Pattern.compile("Time: (?<value>.*)");
+    private static final Pattern teamDeathsPattern = Pattern.compile("Team Deaths: (?<value>[0-9]*)");
+    private static final Pattern cryptsPattern = Pattern.compile("Crypts: (?<value>[0-9]*)");
+    private static final Pattern puzzlePattern = Pattern.compile(".*: \\[(?<value>.*)](?:| \\(.*\\))");
     public static boolean mimic = false;
-    private static int score = 0;
     private static boolean bloodDone = false;
     private static boolean prince = false;
     private static boolean sent270 = false;
     private static boolean sent300 = false;
 
-    private static String getLineValue(String line) {
-        if (line.contains("%")) {
-            line = line.substring(0, line.indexOf("%"));
-        }
-        return line.substring(line.indexOf(":") + 1).trim();
-    }
-
     private static int floored(double value) {
         return (int) Math.floor(value);
-    }
-
-    private static int parseTime(String line, String unit) {
-        int index = line.indexOf(unit);
-        if (index != -1) {
-            String time = line.substring(Math.max(0, line.lastIndexOf(" ", index)), index).trim();
-            return Utils.parseInt(time.startsWith("0") ? time.substring(1) : time).orElse(0);
-        }
-        return 0;
     }
 
     private static void processAlert(SettingBool send, SettingString msg, SettingBool doTitle, SettingTitle title, SettingSound sound) {
@@ -82,43 +71,40 @@ public class ScoreCalculator {
     }
 
     private static double getClearedPercent() {
-        for (String line : SkyblockData.getLines()) {
-            if (line.startsWith("Cleared: ")) {
-                Optional<Double> value = Utils.parseDouble(getLineValue(line));
-                if (value.isPresent()) {
-                    return value.get() * 0.01;
-                }
-            }
-        }
-        return 0.0;
+        return SkyblockData.getLines().stream()
+                .map(clearedPattern::matcher)
+                .filter(Matcher::matches)
+                .findFirst()
+                .map(m -> Utils.parseDouble(m.group("value")).orElse(0.0) * 0.01)
+                .orElse(0.0);
     }
 
     private static double getSecretsFound() {
-        for (String line : SkyblockData.getTabListLines()) {
-            if (line.startsWith("Secrets Found: ") && line.endsWith("%")) {
-                return Utils.parseDouble(getLineValue(line)).orElse(0.0) * 0.01;
-            }
-        }
-        return 0.0;
+        return SkyblockData.getTabListLines().stream()
+                .map(secretsFoundPattern::matcher)
+                .filter(Matcher::matches)
+                .findFirst()
+                .map(m -> Utils.parseDouble(m.group("value")).orElse(0.0) * 0.01)
+                .orElse(0.0);
     }
 
     private static int getClearedRooms() {
-        for (String line : SkyblockData.getTabListLines()) {
-            if (line.startsWith("Completed Rooms: ")) {
-                return Utils.parseInt(getLineValue(line)).orElse(0);
-            }
-        }
-        return 0;
+        return SkyblockData.getTabListLines().stream()
+                .map(completedRoomsPattern::matcher)
+                .filter(Matcher::matches)
+                .findFirst()
+                .map(m -> Utils.parseInt(m.group("value")).orElse(0))
+                .orElse(0);
     }
 
     private static int getSecondsElapsed() {
-        for (String line : SkyblockData.getTabListLines().reversed()) {
-            if (line.startsWith("Time: ")) {
-                String time = line.substring(line.indexOf(":") + 1);
-                return parseTime(time, "m") * 60 + parseTime(time, "s");
-            }
-        }
-        return 0;
+        return Math.toIntExact(SkyblockData.getTabListLines().stream()
+                .map(timePattern::matcher)
+                .filter(Matcher::matches)
+                .findFirst()
+                .map(m -> Utils.parseTime(m.group("value")).toInstant().getEpochSecond() - Instant.now().getEpochSecond())
+                .orElse(0L)
+        );
     }
 
     private static int getTotalClearedRooms() {
@@ -155,22 +141,20 @@ public class ScoreCalculator {
     }
 
     private static int getDeathPenalty() {
-        for (String line : SkyblockData.getTabListLines()) {
-            if (line.startsWith("Team Deaths: ")) { // need to assume spirit pet on 1st death, api key application got declined a month after applying
-                return Math.max(0, Utils.parseInt(getLineValue(line)).orElse(0) * 2 - 1);
-            }
-        }
-        return 0;
+        return SkyblockData.getTabListLines().stream()
+                .map(teamDeathsPattern::matcher)
+                .filter(Matcher::matches)
+                .findFirst() // need to assume spirit pet on 1st death, api key application got declined a month after applying
+                .map(m -> Math.max(0, Utils.parseInt(m.group("value")).orElse(0) * 2 - 1))
+                .orElse(0);
     }
 
     private static int getPuzzlePenalty() {
-        int failed = 0;
-        for (String line : SkyblockData.getTabListLines()) {
-            if (line.contains(": [✖]") || line.contains(": [✦]")) {
-                failed += 1;
-            }
-        }
-        return 10 * failed;
+        return 10 * Math.toIntExact(SkyblockData.getTabListLines().stream()
+                .map(puzzlePattern::matcher)
+                .filter(m -> m.matches() && !m.group("value").equals(Symbols.CHECKMARK.get()))
+                .count()
+        );
     }
 
     private static int getSkillScore(double clearedRooms, double totalRooms) {
@@ -197,30 +181,31 @@ public class ScoreCalculator {
         if (prince) bonus += 1;
         if (isEZPZ()) bonus += 10;
         bonus += batKills.size();
-        for (String line : SkyblockData.getTabListLines()) {
-            if (line.startsWith("Crypts: ")) {
-                bonus += Math.clamp(Utils.parseInt(getLineValue(line)).orElse(0), 0, 5);
-            }
-        }
+        bonus += SkyblockData.getTabListLines().stream()
+                .map(cryptsPattern::matcher)
+                .filter(Matcher::matches)
+                .findFirst()
+                .map(m -> Math.clamp(Utils.parseInt(m.group("value")).orElse(0), 0, 5))
+                .orElse(0);
         return bonus;
     }
 
     public static int getScore() {
-        return score;
+        if (getClearedPercent() == 0.0) return 0;
+        int totalRooms = getTotalRooms();
+        int clearedRooms = getTotalClearedRooms();
+        double secretsFound = getSecretsFound();
+        double secretsNeeded = getSecretsNeeded();
+        return getSkillScore(clearedRooms, totalRooms)
+                + getExploreScore(clearedRooms, totalRooms, secretsFound, secretsNeeded)
+                + getSpeedScore()
+                + getBonusScore();
     }
 
     @EventHandler
     private static void onTick(WorldTickEvent event) {
         if (instance.isActive() && Utils.isInDungeons() && DungeonUtil.isDungeonStarted()) {
-            if (getClearedPercent() == 0.0) return;
-            int totalRooms = getTotalRooms();
-            int clearedRooms = getTotalClearedRooms();
-            double secretsFound = getSecretsFound();
-            double secretsNeeded = getSecretsNeeded();
-            score = getSkillScore(clearedRooms, totalRooms)
-                    + getExploreScore(clearedRooms, totalRooms, secretsFound, secretsNeeded)
-                    + getSpeedScore()
-                    + getBonusScore();
+            int score = getScore();
             if (score >= 300 && !sent300) {
                 processAlert(sendMsg300, msg300, showTitle300, title300, sound300);
                 sent300 = true;
@@ -266,7 +251,6 @@ public class ScoreCalculator {
 
     @EventHandler
     private static void onJoin(ServerJoinEvent event) {
-        score = 0;
         bloodDone = false;
         mimic = false;
         prince = false;

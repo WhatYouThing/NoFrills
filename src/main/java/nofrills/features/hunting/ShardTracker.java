@@ -30,6 +30,7 @@ import nofrills.hud.clickgui.settings.Description;
 import nofrills.hud.clickgui.settings.Toggle;
 import nofrills.misc.Rendering;
 import nofrills.misc.ShardData;
+import nofrills.misc.Symbols;
 import nofrills.misc.Utils;
 
 import java.io.ByteArrayInputStream;
@@ -67,7 +68,7 @@ public final class ShardTracker {
             Pattern.compile("FLOOR DROP! You found (?<name>.*) Shard on the ground!"),
             Pattern.compile("You received (?<quantity>a|an|[0-9]*|x[0-9]*|[0-9]*x) (?<name>.*) (?:Shard|Shards)!"),
             Pattern.compile("FUSION! You obtained (?:a |an |)(?<name>.*) Shard(?<quantity> x[0-9]*|)!(?:| NEW!)"),
-            Pattern.compile(Utils.Symbols.TREASURE_CATCH + " .* CATCH! You caught (?:a |an |)(?<name>.*) Shard(?<quantity> x[0-9]*|)!"),
+            Pattern.compile(Symbols.TREASURE_CATCH + " .* CATCH! You caught (?:a |an |)(?<name>.*) Shard(?<quantity> x[0-9]*|)!"),
             Pattern.compile(" *(?<name>.*) Shard \\(.*%\\)"),
             sentToBoxPattern,
             boughtPattern

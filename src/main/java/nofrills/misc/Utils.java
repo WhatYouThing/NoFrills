@@ -8,8 +8,6 @@ import com.google.common.collect.Multimap;
 import com.google.common.collect.Sets;
 import com.google.gson.*;
 import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.minecraft.MinecraftProfileTextures;
-import com.mojang.authlib.minecraft.SessionService;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -42,6 +40,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -49,6 +48,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.ResolvableProfile;
@@ -97,7 +97,7 @@ import static nofrills.Main.*;
 
 public class Utils {
     public static final GuiMessageTag noFrillsIndicator = new GuiMessageTag(0x5ca0bf, null, Component.nullToEmpty("Message from NoFrills mod."), "NoFrills Mod");
-    public static final MappedEntityCache<RenderColor> glowCache = new MappedEntityCache<>();
+    private static final MappedEntityCache<RenderColor> glowCache = new MappedEntityCache<>();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Supplier<ModContainer> modContainer = () -> FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow();
     private static final Cache<String, Pattern> patternCache = CacheBuilder.newBuilder()
@@ -346,6 +346,14 @@ public class Utils {
         return entity instanceof LivingEntity && entity.isAlive();
     }
 
+    public static boolean isNormalOrSkullMob(Entity entity) {
+        if (entity instanceof ArmorStand stand) {
+            ItemStack helmet = getEntityHelmet(stand);
+            return !helmet.isEmpty() && helmet.is(Items.PLAYER_HEAD) && stand.isMarker() && !stand.isBaby() && stand.isHolding(ItemStack::isEmpty);
+        }
+        return isMob(entity) && !entity.isInvisible();
+    }
+
     public static boolean isBaseHealth(LivingEntity entity, float health) {
         float current = entity.getHealth();
         float difference = current - health;
@@ -388,6 +396,10 @@ public class Utils {
 
     public static boolean isGlowing(Entity entity) {
         return glowCache.has(entity);
+    }
+
+    public static Optional<RenderColor> getGlowColor(Entity entity) {
+        return Optional.ofNullable(glowCache.getOrDefault(entity, null));
     }
 
     public static void resetGlowing(Entity entity) {
@@ -648,30 +660,6 @@ public class Utils {
         return hasTexturePayload(stack, payload.hashCode());
     }
 
-    public static String getTextureUrl(GameProfile profile) {
-        if (profile != null) {
-            SessionService service = mc.services().sessionService();
-            Property property = service.getPackedTextures(profile);
-            MinecraftProfileTextures textures = service.unpackTextures(property);
-            if (textures.skin() != null) {
-                return textures.skin().getUrl();
-            }
-        }
-        return "";
-    }
-
-    public static String getTextureUrl(ItemStack stack) {
-        return getTextureUrl(getTextures(stack));
-    }
-
-    public static boolean isTextureEqual(GameProfile profile, String textureId) {
-        String url = getTextureUrl(profile);
-        if (url != null) {
-            return url.endsWith("texture/" + textureId);
-        }
-        return false;
-    }
-
     public static ResolvableProfile toResolvableProfile(String texturePayload) {
         Multimap<String, Property> properties = ImmutableMultimap.of("textures", new Property("textures", texturePayload));
         GameProfile gameProfile = new GameProfile(UUID.nameUUIDFromBytes(texturePayload.getBytes()), "", new PropertyMap(properties));
@@ -741,6 +729,10 @@ public class Utils {
             }
         }
         return false;
+    }
+
+    public static boolean isSeaCreature(String name) {
+        return name.contains(Symbols.HEART.toString()) && (name.contains(Symbols.AQUATIC.toString()) || name.contains(Symbols.MAGMATIC.toString()));
     }
 
     /**
@@ -1159,17 +1151,17 @@ public class Utils {
         }
     }
 
-    public static String parseDate(Calendar calendar) {
+    public static String formatDate(Calendar calendar) {
         return format("{} {}",
                 calendar.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.LONG, Locale.getDefault()),
                 DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, Locale.getDefault()).format(calendar.getTime())
         );
     }
 
-    public static String parseDate(long timestamp) {
+    public static String formatDate(long timestamp) {
         Calendar calendar = Calendar.getInstance();
         calendar.setTimeInMillis(timestamp);
-        return parseDate(calendar);
+        return formatDate(calendar);
     }
 
     public static int difference(int first, int second) {
@@ -1327,34 +1319,5 @@ public class Utils {
 
     public static void rightClick(int containerId, int slotId) {
         click(containerId, slotId, 1, ContainerInput.PICKUP);
-    }
-
-    public enum Symbols {
-        ZONE("\uE067"),
-        ZONE_RIFT("\uE020"),
-        STAR("✯"),
-        HEART("❤"),
-        DUNGEON_STAR("✪"),
-        FORMAT("§"),
-        VAMPIRE("҉"),
-        BINGO("Ⓑ"),
-        AQUATIC("\uE072"),
-        MAGMATIC("\uE07D"),
-        CRITTER("\uE087"),
-        TWILIGHT_POISON("ᛤ"),
-        STARRED_ITEM("\uE068"),
-        TREASURE_CATCH("\uE025"),
-        ELUSIVE("\uE077");
-
-        private final String symbol;
-
-        Symbols(String symbol) {
-            this.symbol = symbol;
-        }
-
-        @Override
-        public String toString() {
-            return symbol;
-        }
     }
 }

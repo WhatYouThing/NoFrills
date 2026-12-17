@@ -14,12 +14,14 @@ import nofrills.events.WorldTickEvent;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import static nofrills.Main.mc;
 
 @EventListener
 public class KuudraUtil {
-    public static final List<PickupSpot> pickupSpots = List.of( // data borrowed from odin
+    private static final Pattern tokensRegex = Pattern.compile("Tokens Earned: (?<tokens>[0-9]*)");
+    private static final List<PickupSpot> pickupSpots = List.of( // data borrowed from odin
             PickupSpot.X,
             PickupSpot.Triangle,
             PickupSpot.Slash,
@@ -67,6 +69,14 @@ public class KuudraUtil {
         return false;
     }
 
+    public static Pattern getTokensPattern() {
+        return tokensRegex;
+    }
+
+    public static boolean isTokensMessage(String message) {
+        return tokensRegex.matcher(message).matches();
+    }
+
     private static void updateKuudraEntity() {
         if (!kuudraCache.empty()) return;
         for (Entity ent : Utils.getEntities()) {
@@ -103,7 +113,7 @@ public class KuudraUtil {
     private static void updatePreSpot() {
         if (mc.player != null && preSpot == null && currentPhase.equals(Phase.Collect)) {
             Vec3 pos = mc.player.position();
-            for (PickupSpot pickupSpot : KuudraUtil.pickupSpots) {
+            for (PickupSpot pickupSpot : pickupSpots) {
                 if (pickupSpot.spot.distanceTo(pos) < pickupSpot.playerDist) {
                     preSpot = pickupSpot;
                     break;

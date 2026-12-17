@@ -14,7 +14,7 @@ public class CalendarDate {
     public static final Feature instance = new Feature("calendarDate");
 
     private static Component buildLine(String prefix, Calendar calendar) {
-        return Component.literal(Utils.format("{}: §b{}", prefix, Utils.parseDate(calendar)));
+        return Component.literal(Utils.format("{}: §b{}", prefix, Utils.formatDate(calendar)));
     }
 
     @EventHandler

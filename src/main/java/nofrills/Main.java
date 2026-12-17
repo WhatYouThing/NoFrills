@@ -97,10 +97,7 @@ public class Main implements ModInitializer {
             return !cancelled;
         });
 
-        CustomGlowCallback.EVENT.register(((entity, _) -> {
-            RenderColor color = Utils.glowCache.getOrDefault(entity, null);
-            return color != null ? color.argb() : GlowConstants.NO_GLOW;
-        }));
+        CustomGlowCallback.EVENT.register(((entity, _) -> Utils.getGlowColor(entity).map(RenderColor::argb).orElse(GlowConstants.NO_GLOW)));
 
         eventBus.registerLambdaFactory(MOD_ID, (lookupInMethod, glass) -> (MethodHandles.Lookup) lookupInMethod.invoke(null, glass, MethodHandles.lookup()));
 

@@ -133,7 +133,7 @@ public class ExperimentSolver {
         return first.getItem().equals(second.getItem())
                 && first.getHoverName().getString().equals(second.getHoverName().getString())
                 && first.getCount() == second.getCount()
-                && Objects.equals(Utils.getTextureUrl(first), Utils.getTextureUrl(second));
+                && Objects.equals(Utils.getTexturePayload(first).orElse(""), Utils.getTexturePayload(second).orElse(""));
     }
 
     @EventHandler

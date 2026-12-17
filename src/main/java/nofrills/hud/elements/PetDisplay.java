@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import nofrills.config.Feature;
 import nofrills.config.SettingBool;
 import nofrills.events.ChatMsgEvent;
-import nofrills.events.ReceivePacketEvent;
+import nofrills.events.TabListUpdateEvent;
 import nofrills.hud.ListeningHudElement;
 import nofrills.hud.SimpleTextElement;
 import nofrills.hud.clickgui.settings.Toggle;
@@ -26,10 +26,10 @@ import static nofrills.Main.mc;
 public final class PetDisplay extends SimpleTextElement implements ListeningHudElement {
     public final SettingBool compact = new SettingBool(true, "compact", instance);
 
-    private final Pattern autoPetPattern = Pattern.compile("Autopet equipped your \\[Lvl [0-9]*] (?<pet>.*)! VIEW RULE");
-    private final Pattern petMenuPattern = Pattern.compile("(?:.* |)\\[Lvl [0-9]*] (?<pet>.*)");
-    private final Pattern tabListPattern = Pattern.compile(" (?:No pet selected|\\[Lvl [0-9]*] (?<pet>.*))");
-    private final Pattern loadoutsPattern = Pattern.compile("Pet: (?:None|\\[Lvl [0-9]*] (?<pet>.*))");
+    private final Pattern autoPetPattern = Pattern.compile("Autopet equipped your \\[Lvl [0-9]*] (\\[.*] )?(?<pet>.*)! VIEW RULE");
+    private final Pattern petMenuPattern = Pattern.compile("(?:.* |)\\[Lvl [0-9]*] (\\[.*] )?(?<pet>.*)");
+    private final Pattern tabListPattern = Pattern.compile(" (?:No pet selected|\\[Lvl [0-9]*] (\\[.*] )?(?<pet>.*))");
+    private final Pattern loadoutsPattern = Pattern.compile("Pet: (?:None|\\[Lvl [0-9]*] (\\[.*] )?(?<pet>.*))");
 
     public PetDisplay() {
         super(Component.literal("§cNo Pet"), new Feature("petDisplayElement"), "Pet Display");
@@ -109,21 +109,19 @@ public final class PetDisplay extends SimpleTextElement implements ListeningHudE
     }
 
     @Override
-    public void onReceivePacket(ReceivePacketEvent event) {
-        if (event.packet instanceof ClientboundPlayerInfoUpdatePacket infoPacket) {
-            for (ClientboundPlayerInfoUpdatePacket.Entry entry : infoPacket.entries()) {
-                if (entry.displayName() == null) continue;
-                String name = Utils.toPlain(entry.displayName());
-                Matcher matcher = this.tabListPattern.matcher(name);
-                if (!matcher.matches()) continue;
-                String pet = matcher.group("pet");
-                if (pet != null) {
-                    this.apply(pet, name, entry.displayName());
-                } else {
-                    this.clear();
-                }
-                return;
+    public void onTabListUpdate(TabListUpdateEvent event) {
+        for (ClientboundPlayerInfoUpdatePacket.Entry entry : event.packet().entries()) {
+            if (entry.displayName() == null) continue;
+            String name = Utils.toPlain(entry.displayName());
+            Matcher matcher = this.tabListPattern.matcher(name);
+            if (!matcher.matches()) continue;
+            String pet = matcher.group("pet");
+            if (pet != null) {
+                this.apply(pet, name, entry.displayName());
+            } else {
+                this.clear();
             }
+            return;
         }
     }
 }

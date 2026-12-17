@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import static nofrills.Main.mc;
 
@@ -25,6 +26,7 @@ import static nofrills.Main.mc;
 public class DungeonUtil {
     private static final HashMap<String, String> classCache = new HashMap<>();
     private static final MapId mapId = new MapId(1024);
+    private static final Pattern scoreRegex = Pattern.compile("Team Score: (?<score>[0-9]*) \\(.*\\)");
     private static final HashSet<String> dungeonClasses = Sets.newHashSet(
             "Healer",
             "Mage",
@@ -162,6 +164,14 @@ public class DungeonUtil {
 
     public static MapId getMapId() {
         return mapId;
+    }
+
+    public static Pattern getScorePattern() {
+        return scoreRegex;
+    }
+
+    public static boolean isScoreMessage(String message) {
+        return scoreRegex.matcher(message).matches();
     }
 
     public static List<AbstractClientPlayer> getTeammateEntities() {

@@ -156,7 +156,7 @@ public class BlockList {
     public static MutableComponent buildEntryLine(JsonObject entry, MutableComponent text) {
         MutableComponent tooltip = Component.literal(Utils.format("§7Block reason: {}\n§7Blocked date: {}\n§7Last known username: {}",
                 entry.get("reason").getAsString(),
-                Utils.parseDate(entry.get("timestamp").getAsLong()),
+                Utils.formatDate(entry.get("timestamp").getAsLong()),
                 entry.get("name").getAsString()
         ));
         return text.setStyle(text.getStyle().withHoverEvent(new HoverEvent.ShowText(tooltip)));

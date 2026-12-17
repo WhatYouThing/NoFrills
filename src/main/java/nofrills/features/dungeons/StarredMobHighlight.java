@@ -11,10 +11,7 @@ import nofrills.config.SettingEnum;
 import nofrills.events.EntityNamedEvent;
 import nofrills.events.EventListener;
 import nofrills.events.WorldRenderEvent;
-import nofrills.misc.EntityCache;
-import nofrills.misc.RenderColor;
-import nofrills.misc.RenderStyle;
-import nofrills.misc.Utils;
+import nofrills.misc.*;
 
 import java.util.List;
 
@@ -36,8 +33,8 @@ public class StarredMobHighlight {
     }
 
     private static boolean isStarred(String name) {
-        int index = name.indexOf(Utils.Symbols.STAR.toString());
-        return index != -1 && index == name.lastIndexOf(Utils.Symbols.STAR.toString());
+        int index = name.indexOf(Symbols.STAR.toString());
+        return index != -1 && index == name.lastIndexOf(Symbols.STAR.toString());
     }
 
     @EventHandler

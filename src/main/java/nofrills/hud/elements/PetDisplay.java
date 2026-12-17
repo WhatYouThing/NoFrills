@@ -27,10 +27,10 @@ import static nofrills.Main.mc;
 public final class PetDisplay extends SimpleTextElement implements ListeningHudElement {
     public final SettingBool compact = new SettingBool(true, "compact", instance);
 
-    private final Pattern autoPetPattern = Pattern.compile("Autopet equipped your \\[Lvl [0-9]*] (?<pet>.*)! VIEW RULE");
-    private final Pattern petMenuPattern = Pattern.compile("(?:.* |)\\[Lvl [0-9]*] (?<pet>.*)");
-    private final Pattern tabListPattern = Pattern.compile(" (?:No pet selected|\\[Lvl [0-9]*] (?<pet>.*))");
-    private final Pattern loadoutsPattern = Pattern.compile("Pet: (?:None|\\[Lvl [0-9]*] (?<pet>.*))");
+    private final Pattern autoPetPattern = Pattern.compile("Autopet equipped your \\[Lvl [0-9]*] (\\[.*] )?(?<pet>.*)! VIEW RULE");
+    private final Pattern petMenuPattern = Pattern.compile("(?:.* |)\\[Lvl [0-9]*] (\\[.*] )?(?<pet>.*)");
+    private final Pattern tabListPattern = Pattern.compile(" (?:No pet selected|\\[Lvl [0-9]*] (\\[.*] )?(?<pet>.*))");
+    private final Pattern loadoutsPattern = Pattern.compile("Pet: (?:None|\\[Lvl [0-9]*] (\\[.*] )?(?<pet>.*))");
 
     public PetDisplay() {
         super(Component.literal("§cNo Pet"), new Feature("petDisplayElement"), "Pet Display");

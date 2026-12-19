@@ -1,22 +1,48 @@
 package nofrills.events;
 
+import com.mojang.blaze3d.PrimitiveTopology;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.PreferredGraphicsApi;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.gizmos.*;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import nofrills.misc.RenderColor;
 import nofrills.misc.RenderStyle;
+import org.joml.Vector3f;
 
+import static net.minecraft.client.renderer.RenderPipelines.LINES_SNIPPET;
 import static net.minecraft.util.LightCoordsUtil.FULL_BRIGHT;
 import static nofrills.Main.mc;
 
 public class WorldRenderEvent {
+    public static final RenderPipeline TRACER_PIPELINE = RenderPipelines.register(RenderPipeline.builder(LINES_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath("nofrills", "pipeline/tracer"))
+            .withPrimitiveTopology(PrimitiveTopology.DEBUG_LINE_STRIP)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+            .withVertexShader("core/position_color")
+            .withFragmentShader("core/position_color")
+            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true))
+            .build()
+    );
+    public static final RenderType TRACER_RENDER_TYPE = RenderType.create("nofrills_tracer",
+            RenderSetup.builder(TRACER_PIPELINE).createRenderSetup()
+    );
+    public static final boolean IS_VULKAN = mc.options.preferredGraphicsBackend().get().equals(PreferredGraphicsApi.VULKAN);
+
     public final DeltaTracker tickCounter = mc.getDeltaTracker();
     public final SimpleGizmoCollector gizmos;
     public final CameraRenderState camera;
@@ -90,13 +116,18 @@ public class WorldRenderEvent {
         this.pushGizmo(new LineGizmo(from, to, color.argb(), (float) width), throughWalls);
     }
 
-    public void drawTracer(Vec3 pos, float width, RenderColor color) {
-        Vec3 point = this.camera.pos.add(Vec3.directionFromRotation(this.camera.xRot, this.camera.yRot));
-        this.drawLine(point, pos, width, true, color);
-    }
-
     public void drawTracer(Vec3 pos, RenderColor color) {
-        this.drawTracer(pos, 4.0f, color);
+        Vec3 point = this.camera.pos.add(Vec3.directionFromRotation(this.camera.xRot, this.camera.yRot));
+        if (IS_VULKAN) {
+            this.storage.submitCustomGeometry(this.matrices, TRACER_RENDER_TYPE, (pose, consumer) -> {
+                pose.translate((float) -this.camera.pos.x, (float) -this.camera.pos.y, (float) -this.camera.pos.z);
+                Vector3f normal = pos.toVector3f().sub((float) point.x, (float) point.y, (float) point.z).normalize(new Vector3f(1.0f, 1.0f, 1.0f));
+                consumer.addVertex(pose, (float) point.x, (float) point.y, (float) point.z).setColor(color.argb()).setNormal(pose, normal);
+                consumer.addVertex(pose, (float) pos.x, (float) pos.y, (float) pos.z).setColor(color.argb()).setNormal(pose, normal);
+            });
+        } else {
+            this.drawLine(point, pos, 4.0f, true, color);
+        }
     }
 
     public float delta() {

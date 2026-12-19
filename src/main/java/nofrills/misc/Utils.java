@@ -943,7 +943,7 @@ public class Utils {
 
     public static boolean isPlayerName(String name) {
         String nick = StreamerMode.currentNick.value().trim();
-        return mc.getUser().getName().equals(name) || (!nick.isBlank() && nick.equals(name));
+        return name != null && !name.isBlank() && (mc.getUser().getName().equals(name) || (!nick.isBlank() && nick.equals(name)));
     }
 
     public static Slot getFocusedSlot() {

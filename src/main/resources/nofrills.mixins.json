@@ -55,7 +55,8 @@
         "SoundEngineMixin",
         "StringDecomposerMixin",
         "StuckInBodyLayerMixin",
-        "SubmitNodeCollectionMixin"
+        "SubmitNodeCollectionMixin",
+        "VulkanRenderPipelineMixin"
     ],
     "injectors": {
         "defaultRequire": 1

@@ -722,6 +722,9 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                         ))),
                         new Module("Commission Highlight", CommissionHighlight.instance, "Highlights completed commissions in the commissions menu.", new SettingsScreen(
                                 new ColorPicker("Color", CommissionHighlight.color, "The color of the highlight.")
+                        )),
+                        new Module("Shaft Tracer", ShaftTracer.instance, "Draws a tracer towards your mineshaft portal.", new SettingsScreen(
+                                new ColorPicker("Color", ShaftTracer.color, "The color of the tracer.")
                         ))
                 )),
                 new Category("Farming", List.of(

@@ -135,14 +135,6 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new Toggle("Falling Blocks", NoRender.fallingBlocks, "Hides falling block entities such as sand."),
                                 new Toggle("Entity Fire", NoRender.entityFire, "Hides the fire effect that appears on burning mobs."),
                                 new Toggle("Entity Glow", NoRender.entityGlow, "Prevents the entity glow effect from working. Might not work correctly with features from other mods."),
-                                new Toggle("Mage Beam", NoRender.mageBeam, "Prevents the server from spawning the Mage Beam particles in Dungeons."),
-                                new Toggle("Ice Spray", NoRender.iceSpray, "Prevents the server from spawning the Ice Spray Wand particles."),
-                                new Toggle("Powder Coating", NoRender.powderCoating, "Prevents the server from spawning Divan's Powder Coating particles on your armor."),
-                                new Toggle("Soulweaver Skulls", NoRender.soulweaverSkulls, "Hides the floating skulls that appear while wearing the Soulweaver Gloves in Dungeons."),
-                                new Toggle("Guided Sheep", NoRender.guidedSheep, "Hides the Guided Sheep Mage ability in Dungeons."),
-                                new Toggle("Bone Plating", NoRender.bonePlating, "Hides the Bone Plating Archer ability (floating bone meal item) in Dungeons."),
-                                new Toggle("Healer Fairy", NoRender.healerFairy, "Hides the Healer flying Fairy in Dungeons."),
-                                new Toggle("Tree Bits", NoRender.treeBits, "Hides the flying wood and leaves blocks that appear when chopping trees on the Galatea."),
                                 new Toggle("Cocoon Animation", NoRender.cocoonAnimation, "Hides the floating cocoon animation that appears in place of cocooned mobs."),
                                 new Toggle("Nausea", NoRender.nausea, "Prevents the nausea screen wobble and/or green overlay from rendering."),
                                 new EnumToggle<>("Vignette", NoRender.vignette, "The type of vignette overlay to hide.\n\nNone: Don't hide the vignette.\nAmbient: Hides the dark vignette that appears when in darkness.\nDanger: Hides the red (world border) vignette.\nBoth: Always hides the vignette."),
@@ -355,7 +347,8 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new Toggle("Reindrake Gifts", SoundBlocker.reindrakeGifts, "Cancels the loud Totem of Undying sound effects that play when picking up Reindrake loot."),
                                 new Toggle("Composter", SoundBlocker.composter, "Cancels the sounds that the running composter makes."),
                                 new Toggle("Farming Tool Overflow", SoundBlocker.farmingToolOverflow, "Cancels the sound effect that plays when the EXP level of your farming tool overflows.")
-                        ))
+                        )),
+                        new Module("No Tree Animation", NoTreeAnimation.instance, "Hides the flying blocks animation that appears when cutting down trees.")
                 )),
                 new Category("Solvers", List.of(
                         new Module("Experiment Solver", ExperimentSolver.instance, "Solves the Experimentation Table mini-games and prevents wrong clicks.", new SettingsScreen(List.of(
@@ -612,6 +605,14 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new ColorPicker("Bers Color", ClassColors.bers, "The color used for Berserker."),
                                 new ColorPicker("Arch Color", ClassColors.arch, "The color used for Archer."),
                                 new ColorPicker("Tank Color", ClassColors.tank, "The color used for Tank.")
+                        )),
+                        new Module("Dungeons Hider", DungeonsHider.instance, "No Render, but with Dungeons specific options.", new SettingsScreen(
+                                new Toggle("Mage Beam", DungeonsHider.mageBeam, "Prevents the server from spawning the Mage Beam particles."),
+                                new Toggle("Ice Spray", DungeonsHider.iceSpray, "Prevents the server from spawning the Ice Spray Wand particles."),
+                                new Toggle("Soulweaver Skulls", DungeonsHider.soulweaverSkulls, "Hides the floating skulls that appear while wearing the Soulweaver Gloves."),
+                                new Toggle("Guided Sheep", DungeonsHider.guidedSheep, "Hides the Guided Sheep Mage ability."),
+                                new Toggle("Bone Plating", DungeonsHider.bonePlating, "Hides the Bone Plating Archer ability."),
+                                new Toggle("Healer Fairy", DungeonsHider.healerFairy, "Hides the Healer's passive Fairy ability.")
                         ))
                 )),
                 new Category("Kuudra", List.of(
@@ -728,7 +729,8 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                         )),
                         new Module("Shaft Tracer", ShaftTracer.instance, "Draws a tracer towards your mineshaft portal.", new SettingsScreen(
                                 new ColorPicker("Color", ShaftTracer.color, "The color of the tracer.")
-                        ))
+                        )),
+                        new Module("No Coating Particles", NoCoatingParticles.instance, "Prevents the Divan's Powder Coating particles from spawning.")
                 )),
                 new Category("Farming", List.of(
                         new Module("Mouse Lock", MouseLock.instance, "Locks your player view with a keybind. Toggleable while on the Garden.", new SettingsScreen(

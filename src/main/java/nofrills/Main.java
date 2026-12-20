@@ -5,7 +5,6 @@ import io.wispforest.owo.config.ui.ConfigScreenProviders;
 import meteordevelopment.orbit.EventBus;
 import meteordevelopment.orbit.IEventBus;
 import net.azureaaron.renderchest.api.CustomGlowCallback;
-import net.azureaaron.renderchest.api.GlowConstants;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -20,13 +19,13 @@ import nofrills.commands.NoFrillsCommand;
 import nofrills.commands.YeetCommand;
 import nofrills.config.Config;
 import nofrills.events.ChatMsgEvent;
+import nofrills.events.EntitySubmitGlowEvent;
 import nofrills.events.OverlayMsgEvent;
 import nofrills.events.PartyChatMsgEvent;
 import nofrills.features.general.CommandShortcuts;
 import nofrills.hud.HudManager;
 import nofrills.hud.clickgui.ClickGui;
 import nofrills.hud.elements.DungeonMap;
-import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -97,7 +96,7 @@ public class Main implements ModInitializer {
             return !cancelled;
         });
 
-        CustomGlowCallback.EVENT.register(((entity, _) -> Utils.getGlowColor(entity).map(RenderColor::argb).orElse(GlowConstants.NO_GLOW)));
+        CustomGlowCallback.EVENT.register(((entity, _) -> eventBus.post(new EntitySubmitGlowEvent(entity)).getColor()));
 
         eventBus.registerLambdaFactory(MOD_ID, (lookupInMethod, glass) -> (MethodHandles.Lookup) lookupInMethod.invoke(null, glass, MethodHandles.lookup()));
 

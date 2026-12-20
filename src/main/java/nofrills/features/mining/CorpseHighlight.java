@@ -7,11 +7,9 @@ import net.minecraft.world.item.ItemStack;
 import nofrills.config.Feature;
 import nofrills.config.SettingBool;
 import nofrills.config.SettingColor;
-import nofrills.events.EventListener;
-import nofrills.events.InteractEntityEvent;
-import nofrills.events.ServerJoinEvent;
-import nofrills.events.WorldTickEvent;
+import nofrills.events.*;
 import nofrills.misc.ConcurrentHashSet;
+import nofrills.misc.MappedEntityCache;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
 import org.apache.commons.lang3.tuple.Pair;
@@ -30,6 +28,7 @@ public class CorpseHighlight {
     public static final SettingColor yogOutline = new SettingColor(new RenderColor(255, 170, 0, 255), "yogOutline", instance);
     public static final SettingColor vanguardOutline = new SettingColor(new RenderColor(255, 85, 255, 255), "vanguardOutline", instance);
 
+    private static final MappedEntityCache<CorpseType> cache = new MappedEntityCache<>();
     private static final ConcurrentHashSet<Integer> openedCorpses = new ConcurrentHashSet<>();
 
     public static List<Pair<ArmorStand, CorpseType>> getCorpses() {
@@ -78,14 +77,8 @@ public class CorpseHighlight {
     private static void onTick(WorldTickEvent event) {
         if (instance.isActive() && Utils.isInArea("Mineshaft")) {
             for (Pair<ArmorStand, CorpseType> corpse : getCorpses()) {
-                if (!openedCorpses.contains(corpse.getKey().getId())) {
-                    Utils.setGlowing(corpse.getKey(), switch (corpse.getValue()) {
-                        case Lapis -> lapisOutline.value();
-                        case Tungsten -> mineralOutline.value();
-                        case Umber -> yogOutline.value();
-                        case Vanguard -> vanguardOutline.value();
-                        default -> RenderColor.WHITE;
-                    });
+                if (!cache.has(corpse.getKey())) {
+                    cache.add(corpse.getKey(), corpse.getValue());
                 }
             }
         }
@@ -97,7 +90,22 @@ public class CorpseHighlight {
             CorpseType type = getCorpseType(stand);
             if (!type.equals(CorpseType.None) && hasKeyForCorpse(type)) {
                 openedCorpses.add(stand.getId());
-                Utils.resetGlowing(stand);
+            }
+        }
+    }
+
+    @EventHandler
+    private static void onGlow(EntitySubmitGlowEvent event) {
+        if (instance.isActive() && cache.has(event.entity) && !openedCorpses.contains(event.entity.getId())) {
+            RenderColor color = switch (cache.getOrDefault(event.entity, CorpseType.None)) {
+                case Lapis -> lapisOutline.value();
+                case Tungsten -> mineralOutline.value();
+                case Umber -> yogOutline.value();
+                case Vanguard -> vanguardOutline.value();
+                default -> null;
+            };
+            if (color != null) {
+                event.setColor(color);
             }
         }
     }

@@ -67,8 +67,8 @@ public final class ShardTracker {
             Pattern.compile("LOOT SHARE! You received .* and (?<quantity>a|an|[0-9]*x) (?<name>.*) Shard from .* catching (?:a|an) SPARKLING .*!"),
             Pattern.compile("FLOOR DROP! You found (?<name>.*) Shard on the ground!"),
             Pattern.compile("You received (?<quantity>a|an|[0-9]*|x[0-9]*|[0-9]*x) (?<name>.*) (?:Shard|Shards)!"),
-            Pattern.compile("FUSION! You obtained (?:a |an |)(?<name>.*) Shard(?<quantity> x[0-9]*|)!(?:| NEW!)"),
-            Pattern.compile(Symbols.TREASURE_CATCH + " .* CATCH! You caught (?:a |an |)(?<name>.*) Shard(?<quantity> x[0-9]*|)!"),
+            Pattern.compile("FUSION! You obtained (?:a |an |)(?<name>.*) Shard ?(?<quantity>x[0-9]*|)!(?:| NEW!)"),
+            Pattern.compile(Symbols.TREASURE_CATCH + " .* CATCH! You caught (?:a |an |)(?<name>.*) Shard ?(?<quantity>x[0-9]*|)!"),
             Pattern.compile(" *(?<name>.*) Shard \\(.*%\\)"),
             sentToBoxPattern,
             boughtPattern
@@ -237,7 +237,7 @@ public final class ShardTracker {
                 if (pattern == sentToBoxPattern && skill.equals("Fishing")) return;
                 if (pattern == boughtPattern && skill.isEmpty()) return;
                 int quantity = matcher.namedGroups().containsKey("quantity")
-                        ? Utils.parseInt(matcher.group("quantity").replace("x", "")).orElse(1)
+                        ? Utils.parseInt(matcher.group("quantity").replace("x", "").trim()).orElse(1)
                         : 1;
                 JsonObject tracked = getTrackedShard(Utils.toLower(name));
                 if (tracked != null) {

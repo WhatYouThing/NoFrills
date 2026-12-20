@@ -237,7 +237,7 @@ public final class ShardTracker {
                 if (pattern == sentToBoxPattern && skill.equals("Fishing")) return;
                 if (pattern == boughtPattern && skill.isEmpty()) return;
                 int quantity = matcher.namedGroups().containsKey("quantity")
-                        ? Utils.parseInt(matcher.group("quantity").replace("x", "")).orElse(1)
+                        ? Utils.parseInt(matcher.group("quantity").replace("x", "").trim()).orElse(1)
                         : 1;
                 JsonObject tracked = getTrackedShard(Utils.toLower(name));
                 if (tracked != null) {

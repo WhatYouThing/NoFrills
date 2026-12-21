@@ -58,14 +58,14 @@ public class LegacyTextures {
                 Identifier model = stack.get(DataComponents.ITEM_MODEL);
                 if (model != null && model.getNamespace().equals("hypixel_skyblock")) {
                     CompoundTag data = Utils.getCustomData(stack);
-                    String id = Utils.getSkyblockId(data);
+                    String id = Utils.getSkyblockId(data).replace("STARRED_", "");
                     if (id.isEmpty() || isWhitelisted(id)) return Optional.empty();
                     switch (id) {
                         case "VOIDEDGE_KATANA", "VORPAL_KATANA", "ATOMSPLIT_KATANA" -> {
                             String path = mc.player.getCooldowns().isOnCooldown(stack) ? "golden_sword" : "diamond_sword";
                             return Optional.of(Identifier.withDefaultNamespace(path));
                         }
-                        case "RAGNAROCK_AXE", "DAEDALUS_AXE", "STARRED_DAEDALUS_AXE" -> {
+                        case "RAGNAROCK_AXE", "DAEDALUS_AXE" -> {
                             if (moreLegacy.value()) {
                                 return Optional.of(Identifier.withDefaultNamespace("golden_axe"));
                             }

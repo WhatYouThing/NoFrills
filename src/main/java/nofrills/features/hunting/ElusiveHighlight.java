@@ -9,8 +9,10 @@ import net.minecraft.world.item.Items;
 import nofrills.config.Feature;
 import nofrills.config.SettingColor;
 import nofrills.events.EntityNamedEvent;
+import nofrills.events.EntitySubmitGlowEvent;
 import nofrills.events.EntityUpdatedEvent;
 import nofrills.events.EventListener;
+import nofrills.misc.EntityCache;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Symbols;
 import nofrills.misc.Utils;
@@ -23,6 +25,7 @@ public class ElusiveHighlight {
 
     public static final SettingColor color = new SettingColor(RenderColor.fromFormat(ChatFormatting.LIGHT_PURPLE), "color", instance);
 
+    private static final EntityCache cache = new EntityCache();
     private static final List<Integer> skullTextures = List.of(
             -151174796, // titanoboa
             -686688952,
@@ -39,11 +42,11 @@ public class ElusiveHighlight {
             Entity closest = !otherEntities.isEmpty() ? otherEntities.getFirst() : null;
             if (closest != null) {
                 if (closest.isPassenger()) {
-                    Utils.setGlowing(closest.getVehicle(), color.value());
+                    cache.add(closest.getVehicle());
                 } else if (closest.isVehicle()) {
-                    Utils.setGlowing(closest.getFirstPassenger(), color.value());
+                    cache.add(closest.getFirstPassenger());
                 }
-                Utils.setGlowing(closest, color.value());
+                cache.add(closest);
             }
         }
     }
@@ -55,10 +58,17 @@ public class ElusiveHighlight {
             if (helmet.isEmpty() || !helmet.is(Items.PLAYER_HEAD)) return;
             for (int payload : skullTextures) {
                 if (Utils.hasTexturePayload(helmet, payload)) {
-                    Utils.setGlowing(event.entity, color.value());
+                    cache.add(event.entity);
                     break;
                 }
             }
+        }
+    }
+
+    @EventHandler
+    private static void onGlow(EntitySubmitGlowEvent event) {
+        if (instance.isActive() && cache.has(event.entity)) {
+            event.setColor(color.value());
         }
     }
 }

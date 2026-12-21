@@ -6,6 +6,7 @@ import com.google.common.cache.CacheBuilder;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.Sets;
+import com.google.common.collect.Streams;
 import com.google.gson.*;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
@@ -53,7 +54,6 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.entity.LevelEntityGetterAdapter;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -96,8 +96,7 @@ import static net.minecraft.locale.Language.DEFAULT_INSTANCE;
 import static nofrills.Main.*;
 
 public class Utils {
-    public static final GuiMessageTag noFrillsIndicator = new GuiMessageTag(0x5ca0bf, null, Component.nullToEmpty("Message from NoFrills mod."), "NoFrills Mod");
-    private static final MappedEntityCache<RenderColor> glowCache = new MappedEntityCache<>();
+    private static final GuiMessageTag noFrillsIndicator = new GuiMessageTag(0x5ca0bf, null, Component.nullToEmpty("Message from NoFrills mod."), "NoFrills Mod");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Supplier<ModContainer> modContainer = () -> FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow();
     private static final Cache<String, Pattern> patternCache = CacheBuilder.newBuilder()
@@ -339,11 +338,18 @@ public class Utils {
     /**
      * Check if the provided entity is a living entity (and in the case of player entities, if it isn't a real player).
      */
-    public static boolean isMob(Entity entity) {
+    public static boolean isMob(Entity entity, boolean filterArmorStands) {
+        if (filterArmorStands && entity instanceof ArmorStand) {
+            return false;
+        }
         if (entity instanceof Player player) {
             return !isPlayer(player) && player.isAlive();
         }
         return entity instanceof LivingEntity && entity.isAlive();
+    }
+
+    public static boolean isMob(Entity entity) {
+        return isMob(entity, false);
     }
 
     public static boolean isNormalOrSkullMob(Entity entity) {
@@ -368,11 +374,7 @@ public class Utils {
     }
 
     public static List<Entity> getEntities() {
-        if (mc.level != null) {
-            LevelEntityGetterAdapter<Entity> lookup = (LevelEntityGetterAdapter<Entity>) mc.level.entityStorage.getEntityGetter();
-            return new ArrayList<>(lookup.visibleEntities.byId.values());
-        }
-        return new ArrayList<>();
+        return mc.level != null ? Streams.stream(mc.level.entitiesForRendering()).toList() : List.of();
     }
 
     public static List<Entity> getOtherEntities(Entity except, AABB box, Predicate<? super Entity> filter) {
@@ -388,22 +390,6 @@ public class Utils {
 
     public static List<Entity> getOtherEntities(Entity from, double dist, Predicate<? super Entity> filter) {
         return getOtherEntities(from, AABB.ofSize(from.position(), dist, dist, dist), filter);
-    }
-
-    public static void setGlowing(Entity entity, RenderColor color) {
-        glowCache.add(entity, color);
-    }
-
-    public static boolean isGlowing(Entity entity) {
-        return glowCache.has(entity);
-    }
-
-    public static Optional<RenderColor> getGlowColor(Entity entity) {
-        return Optional.ofNullable(glowCache.getOrDefault(entity, null));
-    }
-
-    public static void resetGlowing(Entity entity) {
-        glowCache.remove(entity);
     }
 
     public static InputConstants.Key getInputKey(String name) {

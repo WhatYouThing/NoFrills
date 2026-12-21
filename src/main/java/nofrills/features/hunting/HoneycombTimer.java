@@ -35,7 +35,8 @@ public class HoneycombTimer {
 
     private static final DataFile data = Config.getDataFile("HoneycombTimer.json");
     private static final Pattern spawnPattern = Pattern.compile("HONEY TREE! (?:A |An |)(?<name>.*) has appeared .*!");
-    private static final ConcurrentHashSet<String> mobCache = new ConcurrentHashSet<>();
+    private static final EntityCache mobCache = new EntityCache();
+    private static final ConcurrentHashSet<String> nameCache = new ConcurrentHashSet<>();
     private static final AtomicReference<List<Honeycomb>> activeHoneycombs = new AtomicReference<>(new ArrayList<>());
 
     private static BlockPos getHoneycombPos(JsonElement element) {
@@ -44,7 +45,7 @@ public class HoneycombTimer {
     }
 
     private static boolean isHoneyMob(String name) {
-        return (name.contains(Symbols.CRITTER.get()) || name.contains(Symbols.HEART.get())) && mobCache.stream().anyMatch(name::contains);
+        return (name.contains(Symbols.CRITTER.get()) || name.contains(Symbols.HEART.get())) && nameCache.stream().anyMatch(name::contains);
     }
 
     @EventHandler
@@ -54,7 +55,7 @@ public class HoneycombTimer {
                 List<Entity> otherEntities = Utils.getOtherEntities(event.entity, 1.0, 6.0, 1.0, Utils::isNormalOrSkullMob);
                 Entity closest = !otherEntities.isEmpty() ? otherEntities.getFirst() : null;
                 if (closest != null) {
-                    Utils.setGlowing(closest, glowColor.value());
+                    mobCache.add(event.entity);
                 }
             } else if (event.namePlain.startsWith(Symbols.CRITTER + " Critter in: ")) {
                 if (!data.get().has("waypoints")) {
@@ -120,7 +121,7 @@ public class HoneycombTimer {
             if (!matcher.matches()) return;
             String name = matcher.group("name");
             if (name != null) {
-                mobCache.add(Utils.hasItemQuantity(name) ? name.substring(0, name.lastIndexOf("x")).trim() : name);
+                nameCache.add(Utils.hasItemQuantity(name) ? name.substring(0, name.lastIndexOf("x")).trim() : name);
             }
             List<JsonElement> waypoints = data.get().get("waypoints").getAsJsonArray().asList();
             waypoints.stream()
@@ -144,6 +145,13 @@ public class HoneycombTimer {
                 event.drawBeam(Vec3.atCenterOf(honeycomb.pos()).add(0.0, 0.5, 0.0), 256, true, color.value());
                 event.drawDistanceScaledText(Vec3.atCenterOf(honeycomb.pos()), text, scale.valueFloat() * 0.1f, true, RenderColor.WHITE);
             }
+        }
+    }
+
+    @EventHandler
+    private static void onGlow(EntitySubmitGlowEvent event) {
+        if (instance.isActive() && mobCache.has(event.entity)) {
+            event.setColor(glowColor.value());
         }
     }
 

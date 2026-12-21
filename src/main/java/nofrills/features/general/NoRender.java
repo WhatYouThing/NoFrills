@@ -2,35 +2,26 @@ package nofrills.features.general;
 
 import com.google.common.collect.Sets;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.FallingBlockEntity;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.LeavesBlock;
-import net.minecraft.world.level.block.RotatedPillarBlock;
-import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import nofrills.config.Feature;
 import nofrills.config.SettingBool;
 import nofrills.config.SettingEnum;
-import nofrills.events.EntityNamedEvent;
-import nofrills.events.EntityUpdatedEvent;
-import nofrills.events.EventListener;
-import nofrills.events.SpawnParticleEvent;
+import nofrills.events.*;
 import nofrills.misc.EntityCache;
 import nofrills.misc.SlayerUtil;
 import nofrills.misc.Symbols;
 import nofrills.misc.Utils;
-import org.joml.Vector3f;
 
 import java.util.HashSet;
 import java.util.concurrent.atomic.AtomicReference;
@@ -60,14 +51,6 @@ public class NoRender {
     public static final SettingBool fallingBlocks = new SettingBool(false, "fallingBlocks", instance.key());
     public static final SettingBool entityFire = new SettingBool(false, "entityFire", instance.key());
     public static final SettingBool entityGlow = new SettingBool(false, "entityGlow", instance.key());
-    public static final SettingBool mageBeam = new SettingBool(false, "mageBeam", instance.key());
-    public static final SettingBool iceSpray = new SettingBool(false, "iceSpray", instance.key());
-    public static final SettingBool powderCoating = new SettingBool(false, "powderCoating", instance.key());
-    public static final SettingBool soulweaverSkulls = new SettingBool(false, "soulweaverSkulls", instance.key());
-    public static final SettingBool guidedSheep = new SettingBool(false, "guidedSheep", instance.key());
-    public static final SettingBool bonePlating = new SettingBool(false, "bonePlating", instance.key());
-    public static final SettingBool healerFairy = new SettingBool(false, "healerFairy", instance.key());
-    public static final SettingBool treeBits = new SettingBool(false, "treeBits", instance.key());
     public static final SettingBool cocoonAnimation = new SettingBool(false, "cocoonAnimation", instance.key());
     public static final SettingBool nausea = new SettingBool(false, "nausea", instance.key());
     public static final SettingEnum<VignetteMode> vignette = new SettingEnum<>(VignetteMode.None, VignetteMode.class, "vignetteMode", instance.key());
@@ -84,21 +67,6 @@ public class NoRender {
             ParticleTypes.GUST_EMITTER_LARGE
     );
 
-    private static boolean isWoodOrLeavesBlock(BlockState state) {
-        Block block = state.getBlock();
-        if (block instanceof LeavesBlock) {
-            return true;
-        }
-        if (block instanceof RotatedPillarBlock) {
-            SoundType sound = state.getSoundType();
-            return sound.equals(SoundType.WOOD)
-                    || sound.equals(SoundType.CHERRY_WOOD)
-                    || sound.equals(SoundType.BAMBOO_WOOD)
-                    || sound.equals(SoundType.NETHER_WOOD);
-        }
-        return false;
-    }
-
     public static boolean shouldHideTooltip(Slot slot, String title) {
         if (title.startsWith("Ultrasequencer (")) {
             return false;
@@ -106,48 +74,28 @@ public class NoRender {
         return instance.isActive() && emptyTooltips.value() && slot != null && slot.getItem().getHoverName().getString().trim().isEmpty();
     }
 
-    public static boolean shouldCancelRender(Entity entity) {
-        if (deadEntities.value() && entity instanceof LivingEntity && !entity.isAlive()) return true;
-        if (fallingBlocks.value() && entity instanceof FallingBlockEntity && !Utils.isInArea("The Rift")) return true;
-        if (treeBits.value() && entity instanceof Display.BlockDisplay blockDisplay && isWoodOrLeavesBlock(blockDisplay.getBlockState())) {
-            return Utils.isInGalatea() || Utils.isInHub() || Utils.isInArea("The Park");
-        }
-        if (lightning.value() && entity instanceof LightningBolt) return true;
-        if (expOrbs.value() && entity instanceof ExperienceOrb) return true;
-        if (soulweaverSkulls.value() && entity instanceof ArmorStand stand && Utils.isInDungeons()) {
-            ItemStack helmet = Utils.getEntityHelmet(stand);
-            if (helmet.getItem().equals(Items.PLAYER_HEAD) && Utils.hasTexturePayload(helmet, -1020507406)) {
-                return true;
+    @EventHandler
+    private static void onEntityRender(EntityRenderEvent event) {
+        if (instance.isActive()) {
+            if (deadEntities.value() && event.entity instanceof LivingEntity && !event.entity.isAlive()) {
+                event.cancel();
+            }
+            if (fallingBlocks.value() && event.entity instanceof FallingBlockEntity && !Utils.isInArea("The Rift")) {
+                event.cancel();
+            }
+            if (lightning.value() && event.entity instanceof LightningBolt) {
+                event.cancel();
+            }
+            if (expOrbs.value() && event.entity instanceof ExperienceOrb) {
+                event.cancel();
+            }
+            if (cocoonAnimation.value() && event.entity instanceof ArmorStand stand && stand.isMarker() && !SlayerUtil.isFightingBoss(TARANTULA)) {
+                ItemStack item = stand.getItemBySlot(EquipmentSlot.HEAD);
+                if (item.is(Items.PLAYER_HEAD) && Utils.hasTexturePayload(item, 1843970301)) {
+                    event.cancel();
+                }
             }
         }
-        if (guidedSheep.value() && entity instanceof Sheep sheep && sheep.getHealth() == 8.0f && Utils.isInDungeons())
-            return true;
-        if (bonePlating.value() && entity instanceof ItemEntity item) {
-            ItemStack stack = item.getItem();
-            return stack.getItem().equals(Items.BONE_MEAL) && stack.getHoverName().getString().equals("Bone Meal") && Utils.isInDungeons();
-        }
-        if (healerFairy.value() && entity instanceof ArmorStand stand && stand.isMarker() && Utils.isInDungeons()) {
-            ItemStack item = stand.getItemBySlot(EquipmentSlot.MAINHAND);
-            if (item.getItem().equals(Items.PLAYER_HEAD) && Utils.hasTexturePayload(item, 758129854)) {
-                return true;
-            }
-        }
-        if (cocoonAnimation.value() && entity instanceof ArmorStand stand && stand.isMarker() && !SlayerUtil.isFightingBoss(TARANTULA)) {
-            ItemStack item = stand.getItemBySlot(EquipmentSlot.HEAD);
-            return item.getItem().equals(Items.PLAYER_HEAD) && Utils.hasTexturePayload(item, 1843970301);
-        }
-        return false;
-    }
-
-    private static boolean isCoatingParticle(SpawnParticleEvent event) {
-        if (event.packet.particle() instanceof DustParticleOptions dustParticle) {
-            Vector3f color = dustParticle.getColor();
-            if ((color.x == 1.0f && color.y == 1.0f && color.z == 1.0f) || (color.x == 1.0f && color.y == 0.6f && color.z == 0.0f)) {
-                return event.matchParameters(ParticleTypes.DUST, 0, 1.0, 1.0, 1.0, 1.0)
-                        || event.matchParameters(ParticleTypes.DUST, 0, 1.0, 1.0, 0.6, 0.0);
-            }
-        }
-        return false;
     }
 
     @EventHandler
@@ -161,25 +109,12 @@ public class NoRender {
     private static void onParticle(SpawnParticleEvent event) {
         if (instance.isActive()) {
             if (deadPoof.value() && event.type.equals(ParticleTypes.POOF) && event.packet.count() == 1 && event.isSpeed(0.0f)) {
-                AABB box = AABB.ofSize(event.pos, 2.0, 2.0, 2.0);
+                AABB box = AABB.ofSize(event.pos, 4.0, 4.0, 4.0);
                 if (deadEntityCache.get().stream().anyMatch(e -> box.intersects(e.getBoundingBox()))) {
                     event.cancel();
-                    return;
                 }
             }
             if (explosions.value() && explosionParticles.contains(event.type)) {
-                event.cancel();
-                return;
-            }
-            if (mageBeam.value() && event.type.equals(ParticleTypes.FIREWORK) && Utils.isInDungeons()) {
-                event.cancel();
-                return;
-            }
-            if (iceSpray.value() && event.matchParameters(ParticleTypes.POOF, 3, 0.0, 0.0, 0.0, 0.0)) {
-                event.cancel();
-                return;
-            }
-            if (powderCoating.value() && isCoatingParticle(event)) {
                 event.cancel();
             }
         }

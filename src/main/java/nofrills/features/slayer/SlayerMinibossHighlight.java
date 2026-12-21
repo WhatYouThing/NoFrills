@@ -31,13 +31,13 @@ public class SlayerMinibossHighlight {
     @EventHandler
     private static void onNamed(EntityNamedEvent event) {
         if (instance.isActive() && event.namePlain.equals("SLAYER MINIBOSS") && !cache.has(event.entity)) {
-            List<Entity> otherEntities = Utils.getOtherEntities(event.entity, 1.0, 3.0, 1.0, Utils::isMob);
+            List<Entity> otherEntities = Utils.getOtherEntities(event.entity, 1.0, 4.0, 1.0, e -> Utils.isMob(e, true));
             Entity closest = !otherEntities.isEmpty() ? otherEntities.getFirst() : null;
             if (closest != null) {
-                if (hide.value()) {
-                    event.entity.setCustomNameVisible(false);
-                }
                 cache.add(event.entity, closest.isPassenger() ? closest.getVehicle() : closest);
+            }
+            if (hide.value()) {
+                event.entity.setCustomNameVisible(false);
             }
         }
     }

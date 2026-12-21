@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static nofrills.Main.mc;
@@ -27,6 +28,8 @@ public class DungeonUtil {
     private static final HashMap<String, String> classCache = new HashMap<>();
     private static final MapId mapId = new MapId(1024);
     private static final Pattern scoreRegex = Pattern.compile("Team Score: (?<score>[0-9]*) \\(.*\\)");
+    private static final Pattern queueRegex =
+            Pattern.compile("-*\\n(?:\\[.*] |)(?<name>.*) (?:entered|queued for) .*!(\\nThe party is in position #.* of the queue!)?\\n-*");
     private static final HashSet<String> dungeonClasses = Sets.newHashSet(
             "Healer",
             "Mage",
@@ -172,6 +175,11 @@ public class DungeonUtil {
 
     public static boolean isScoreMessage(String message) {
         return scoreRegex.matcher(message).matches();
+    }
+
+    public static boolean isQueueMessage(String message) {
+        Matcher matcher = queueRegex.matcher(message);
+        return matcher.matches() && Utils.isPlayerName(matcher.group("name"));
     }
 
     public static List<AbstractClientPlayer> getTeammateEntities() {

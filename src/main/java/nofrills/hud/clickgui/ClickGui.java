@@ -730,7 +730,8 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                         new Module("Shaft Tracer", ShaftTracer.instance, "Draws a tracer towards your mineshaft portal.", new SettingsScreen(
                                 new ColorPicker("Color", ShaftTracer.color, "The color of the tracer.")
                         )),
-                        new Module("No Coating Particles", NoCoatingParticles.instance, "Prevents the Divan's Powder Coating particles from spawning.")
+                        new Module("No Coating Particles", NoCoatingParticles.instance, "Prevents the Divan's Powder Coating particles from spawning."),
+                        new Module("No Shaft Cancel", NoShaftCancel.instance, "Prevents you from being able to enter your mineshaft while instance queue is on cooldown.")
                 )),
                 new Category("Farming", List.of(
                         new Module("Mouse Lock", MouseLock.instance, "Locks your player view with a keybind. Toggleable while on the Garden.", new SettingsScreen(

@@ -60,7 +60,7 @@ public final class ShardTracker {
     private static final List<Pattern> shardCaughtPatterns = List.of(
             Pattern.compile("You caught (?<quantity>a|an|x[0-9]*) (?<name>.*) (?:Shard|Shards)!"),
             Pattern.compile("CHARM! You charmed .* and received (?<quantity>[0-9]*) (?<name>.*) (?:Shard|Shards)!"),
-            Pattern.compile("LOOT SHARE You received (?<quantity>a|an|[0-9]*) (?<name>.*) (?:Shard|Shards) for assisting .*!"),
+            Pattern.compile("LOOT SHARE! You received (?<quantity>a|an|[0-9]*) (?<name>.*) (?:Shard|Shards) for assisting .*!"),
             Pattern.compile("CAPTURE! You caught (?:a|an) .* and gained (?<quantity>a|an|[0-9]*x) (?<name>.*) (?:Shard|Shards)!"),
             Pattern.compile("CAPTURE! You caught (?:a|an) SPARKLING .* and received .* and (?<quantity>a|an|[0-9]*x) (?<name>.*) Shard!"),
             Pattern.compile("LOOT SHARE! You received (?<quantity>a|an|[0-9]*x) (?<name>.*) Shard from .* catching .*!"),

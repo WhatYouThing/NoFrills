@@ -338,11 +338,18 @@ public class Utils {
     /**
      * Check if the provided entity is a living entity (and in the case of player entities, if it isn't a real player).
      */
-    public static boolean isMob(Entity entity) {
+    public static boolean isMob(Entity entity, boolean filterArmorStands) {
+        if (filterArmorStands && entity instanceof ArmorStand) {
+            return false;
+        }
         if (entity instanceof Player player) {
             return !isPlayer(player) && player.isAlive();
         }
         return entity instanceof LivingEntity && entity.isAlive();
+    }
+
+    public static boolean isMob(Entity entity) {
+        return isMob(entity, false);
     }
 
     public static boolean isNormalOrSkullMob(Entity entity) {

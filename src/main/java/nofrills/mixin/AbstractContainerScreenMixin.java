@@ -72,13 +72,6 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         }
     }
 
-    @Inject(method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V", at = @At("TAIL"))
-    private void onClickSlotTail(Slot slot, int slotId, int buttonNum, ContainerInput containerInput, CallbackInfo ci) {
-        if (SlotOptions.isSpoofed(slot)) {
-            this.menu.setCarried(ItemStack.EMPTY); // prevents the real item from showing at the cursor
-        }
-    }
-
     @Inject(method = "extractCarriedItem", at = @At("HEAD"), cancellable = true)
     private void onBeforeDrawHeldItem(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
         if (TerminalSolvers.instance.isActive()) {

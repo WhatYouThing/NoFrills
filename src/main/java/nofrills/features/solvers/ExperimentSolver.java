@@ -2,6 +2,7 @@ package nofrills.features.solvers;
 
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
@@ -36,6 +37,7 @@ public class ExperimentSolver {
 
     private static final List<Solution> chronoSolution = new ArrayList<>();
     private static final List<Solution> ultraSolution = new ArrayList<>();
+    private static final ItemStack chronoFill = Items.STAINED_GLASS.lightGray().getDefaultInstance();
     private static Solution superSolution = new Solution();
     private static boolean rememberPhase = true;
 
@@ -87,32 +89,41 @@ public class ExperimentSolver {
     }
 
     private static boolean isTerracotta(ItemStack stack) {
-        return stack.getItem().toString().endsWith("terracotta");
+        return Items.DYED_TERRACOTTA.asList().contains(stack.getItem());
     }
 
     private static boolean isStainedGlass(ItemStack stack) {
-        return stack.getItem().toString().endsWith("stained_glass");
+        return Items.STAINED_GLASS.asList().contains(stack.getItem());
     }
 
     private static boolean isStainedGlassPane(ItemStack stack) {
-        return stack.getItem().toString().endsWith("stained_glass_pane");
+        return Items.STAINED_GLASS_PANE.asList().contains(stack.getItem());
     }
 
-    private static void showChronoSolution() {
+    private static void showChronoSolution(AbstractContainerMenu menu) {
         if (!chronoSolution.isEmpty()) {
-            for (Slot solution : chronoSolution.getFirst().slots) {
+            Solution first = chronoSolution.getFirst();
+            for (Slot solution : first.slots) {
                 SlotOptions.setSpoofed(solution, SlotOptions.FIRST);
                 SlotOptions.setDisabled(solution, false);
             }
-        }
-        if (chronoSolution.size() > 1) {
-            Solution first = chronoSolution.getFirst();
-            for (Slot solution : chronoSolution.get(1).slots) {
-                if (first.slots.stream().noneMatch(slot -> slot.index == solution.index)) {
-                    SlotOptions.setSpoofed(solution, SlotOptions.SECOND);
-                    SlotOptions.setDisabled(solution, true);
+            if (chronoSolution.size() > 1) {
+                for (Slot solution : chronoSolution.get(1).slots) {
+                    if (first.slots.stream().noneMatch(slot -> slot.index == solution.index)) {
+                        SlotOptions.setSpoofed(solution, SlotOptions.SECOND);
+                        SlotOptions.setDisabled(solution, true);
+                    }
                 }
             }
+            List<Slot> solved = chronoSolution.subList(0, Math.min(chronoSolution.size(), 2)).stream()
+                    .flatMap(s -> s.slots.stream())
+                    .toList();
+            Utils.getContainerSlots(menu).stream()
+                    .filter(s -> solved.stream().noneMatch(slot -> s.index == slot.index))
+                    .filter(s -> isStainedGlass(s.getItem()) || isTerracotta(s.getItem()))
+                    .forEach(s -> SlotOptions.setSpoofed(s, chronoFill));
+        } else {
+            SlotOptions.clearSpoofed();
         }
     }
 
@@ -166,7 +177,7 @@ public class ExperimentSolver {
                 if (isStatus(event.stack)) {
                     return;
                 }
-                showChronoSolution();
+                showChronoSolution(event.handler);
             }
         }
         if (ultrasequencer.value() && experimentType.equals(ExperimentType.Ultrasequencer)) {
@@ -232,7 +243,7 @@ public class ExperimentSolver {
                         chronoSolution.removeFirst();
                     }
                 }
-                showChronoSolution();
+                showChronoSolution(event.handler);
             }
             if (ultrasequencer.value() && type.equals(ExperimentType.Ultrasequencer) && !rememberPhase) {
                 if (!ultraSolution.isEmpty()) {

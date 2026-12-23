@@ -35,6 +35,7 @@ import nofrills.hud.HudManager;
 import nofrills.hud.clickgui.components.FlatTextbox;
 import nofrills.hud.clickgui.components.PlainLabel;
 import nofrills.hud.clickgui.components.ScrollStickyContainer;
+import nofrills.hud.clickgui.features.ClickGuiFavourites;
 import nofrills.hud.clickgui.features.ClickGuiScale;
 import nofrills.hud.clickgui.settings.*;
 import nofrills.misc.RenderColor;
@@ -43,6 +44,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.NonNull;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -777,7 +779,8 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                         new Module("Scale", ClickGuiScale.instance, "Scales the main GUI screen up or down.", new SettingsScreen(List.of(
                                 new SliderDouble("Multiplier", 0.5, 5.0, 0.25, ClickGuiScale.scale, "The scale multiplier."),
                                 new Toggle("Dynamic Scale", ClickGuiScale.dynamic, "Dynamically scales the GUI to the highest available scale.\nOverrides the scale multiplier when enabled.")
-                        )))
+                        ))),
+                        new Module("Favourites", ClickGuiFavourites.instance, "Allows you to mark/unmark certain features as favourite with middle click.\nChanges apply on screen re-open..")
                 ))
         );
     }
@@ -790,6 +793,17 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
     @Override
     protected void build(FlowLayout root) {
         this.categories = buildCategories();
+        if (ClickGuiFavourites.instance.isActive()) {
+            List<Category> list = new ArrayList<>(this.categories);
+            List<Module> favourites = list.stream()
+                    .flatMap(c -> c.features.stream())
+                    .filter(m -> ClickGuiFavourites.isFavourite(m.feature.key()))
+                    .toList();
+            if (!favourites.isEmpty()) {
+                list.addFirst(new Category("Favourite", favourites));
+                this.categories = list;
+            }
+        }
         root.surface(Surface.BLANK).alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
         FlowLayout header = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
         header.surface(Surface.flat(RenderColor.DARK_GRAY.scaled(0.25f).argb()))

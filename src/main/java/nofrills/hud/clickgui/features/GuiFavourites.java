@@ -6,7 +6,7 @@ import com.google.gson.JsonPrimitive;
 import nofrills.config.Feature;
 import nofrills.config.SettingJson;
 
-public class ClickGuiFavourites {
+public class GuiFavourites {
     public static final Feature instance = new Feature("clickGuiFavourites");
 
     public static final SettingJson data = new SettingJson(new JsonObject(), "data", instance);

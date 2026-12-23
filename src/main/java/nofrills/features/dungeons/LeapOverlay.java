@@ -12,9 +12,7 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import nofrills.config.Feature;
-import nofrills.config.SettingDouble;
-import nofrills.config.SettingKeybind;
+import nofrills.config.*;
 import nofrills.events.EventListener;
 import nofrills.events.InputEvent;
 import nofrills.events.ScreenCloseEvent;
@@ -41,9 +39,15 @@ public class LeapOverlay {
     public static final SettingKeybind secondKey = new SettingKeybind(InputConstants.UNKNOWN, "secondKey", instance);
     public static final SettingKeybind thirdKey = new SettingKeybind(InputConstants.UNKNOWN, "thirdKey", instance);
     public static final SettingKeybind fourthKey = new SettingKeybind(InputConstants.UNKNOWN, "fourthKey", instance);
+    public static final SettingBool customSort = new SettingBool(false, "customSort", instance);
+    public static final SettingInt healerPriority = new SettingInt(1, "healerPriority", instance);
+    public static final SettingInt magePriority = new SettingInt(1, "magePriority", instance);
+    public static final SettingInt berserkPriority = new SettingInt(1, "berserkPriority", instance);
+    public static final SettingInt archerPriority = new SettingInt(1, "archerPriority", instance);
+    public static final SettingInt tankPriority = new SettingInt(1, "tankPriority", instance);
+
     public static final RenderColor nameColor = RenderColor.fromHex(0xffffff);
     public static final RenderColor deadColor = RenderColor.fromHex(0xaaaaaa);
-
     private static final List<LeapButton> leapButtons = new ArrayList<>();
 
     public static boolean isLeapMenu(String title) {
@@ -56,7 +60,7 @@ public class LeapOverlay {
 
     @EventHandler
     private static void onScreenOpen(ScreenOpenEvent event) {
-        if (isLeapMenu(event.screen.getTitle().getString())) {
+        if (isLeapMenu(event.screen.getTitle().getString()) && mc.player != null) {
             String self = mc.player.getName().getString();
             List<DungeonUtil.Teammate> teammates = DungeonUtil.getAliveTeammates(true);
             List<LeapTarget> targets = new ArrayList<>();
@@ -67,7 +71,22 @@ public class LeapOverlay {
                     targets.add(new LeapTarget(name, dungeonClass, teammates.stream().noneMatch(teammate -> teammate.name().equals(name))));
                 }
             }
-            targets.sort(Comparator.comparing(target -> target.dungeonClass + target.name));
+            targets.sort(Comparator.comparing(target -> {
+                if (customSort.value()) {
+                    int priority = switch (target.dungeonClass) {
+                        case "Healer" -> healerPriority.value();
+                        case "Mage" -> magePriority.value();
+                        case "Berserk" -> berserkPriority.value();
+                        case "Archer" -> archerPriority.value();
+                        case "Tank" -> tankPriority.value();
+                        default -> 0;
+                    };
+                    if (priority > 0) {
+                        return priority + target.dungeonClass + target.name;
+                    }
+                }
+                return target.dungeonClass + target.name;
+            }));
             if (targets.size() < 4) {
                 int missing = 4 - targets.size();
                 for (int i = 1; i <= missing; i++) {

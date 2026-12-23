@@ -35,8 +35,8 @@ import nofrills.hud.HudManager;
 import nofrills.hud.clickgui.components.FlatTextbox;
 import nofrills.hud.clickgui.components.PlainLabel;
 import nofrills.hud.clickgui.components.ScrollStickyContainer;
-import nofrills.hud.clickgui.features.ClickGuiFavourites;
-import nofrills.hud.clickgui.features.ClickGuiScale;
+import nofrills.hud.clickgui.features.GuiFavourites;
+import nofrills.hud.clickgui.features.GuiScale;
 import nofrills.hud.clickgui.settings.*;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
@@ -479,10 +479,16 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                         ))),
                         new Module("Leap Overlay", LeapOverlay.instance, "Renders a custom overlay in place of the Spirit Leap menu.", new SettingsScreen(List.of(
                                 new SliderDouble("Text Scale", 1.0, 4.0, 1.0, LeapOverlay.scale, "The scale of the text on the overlay."),
-                                new Keybind("Leap First Key", LeapOverlay.firstKey, "The keybind to leap to the first player on the overlay (left -> right order)."),
-                                new Keybind("Leap Second Key", LeapOverlay.secondKey, "The keybind to leap to the second player on the overlay (left -> right order)."),
-                                new Keybind("Leap Third Key", LeapOverlay.thirdKey, "The keybind to leap to the third player on the overlay (left -> right order)."),
-                                new Keybind("Leap Fourth Key", LeapOverlay.fourthKey, "The keybind to leap to the fourth player on the overlay (left -> right order).")
+                                new Keybind("Leap First Key", LeapOverlay.firstKey, "The keybind to leap to the top left player on the overlay."),
+                                new Keybind("Leap Second Key", LeapOverlay.secondKey, "The keybind to leap to the top right player on the overlay."),
+                                new Keybind("Leap Third Key", LeapOverlay.thirdKey, "The keybind to leap to the bottom left player on the overlay."),
+                                new Keybind("Leap Fourth Key", LeapOverlay.fourthKey, "The keybind to leap to the bottom right player on the overlay."),
+                                new Toggle("Custom Sort", LeapOverlay.customSort, "Applies custom priority values to the player sorting algorithm.\nDuplicate classes are still alphabetically sorted as fallback."),
+                                new SliderInt("Heal Priority", 1, 4, 1, LeapOverlay.healerPriority, "The sort priority for Healer. Lower value = higher priority."),
+                                new SliderInt("Mage Priority", 1, 4, 1, LeapOverlay.magePriority, "The sort priority for Mage. Lower value = higher priority."),
+                                new SliderInt("Bers Priority", 1, 4, 1, LeapOverlay.berserkPriority, "The sort priority for Berserk. Lower value = higher priority."),
+                                new SliderInt("Arch Priority", 1, 4, 1, LeapOverlay.archerPriority, "The sort priority for Archer. Lower value = higher priority."),
+                                new SliderInt("Tank Priority", 1, 4, 1, LeapOverlay.tankPriority, "The sort priority for Tank. Lower value = higher priority.")
                         ))),
                         new Module("Terminal Solvers", TerminalSolvers.instance, "Solves terminals and prevents wrong clicks in F7/M7. Also hides item tooltips in every terminal.", new SettingsScreen(List.of(
                                 new Toggle("Solve Panes", TerminalSolvers.panes, "Solves the \"Correct all panes\" terminal."),
@@ -776,11 +782,11 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                 )),
                 new Category("HUD", HudManager.getElements().stream().map(Module::new).toList()),
                 new Category("GUI", List.of(
-                        new Module("Scale", ClickGuiScale.instance, "Scales the main GUI screen up or down.", new SettingsScreen(List.of(
-                                new SliderDouble("Multiplier", 0.5, 5.0, 0.25, ClickGuiScale.scale, "The scale multiplier."),
-                                new Toggle("Dynamic Scale", ClickGuiScale.dynamic, "Dynamically scales the GUI to the highest available scale.\nOverrides the scale multiplier when enabled.")
+                        new Module("Scale", GuiScale.instance, "Scales the main GUI screen up or down.", new SettingsScreen(List.of(
+                                new SliderDouble("Multiplier", 0.5, 5.0, 0.25, GuiScale.scale, "The scale multiplier."),
+                                new Toggle("Dynamic Scale", GuiScale.dynamic, "Dynamically scales the GUI to the highest available scale.\nOverrides the scale multiplier when enabled.")
                         ))),
-                        new Module("Favourites", ClickGuiFavourites.instance, "Allows you to mark/unmark certain features as favourite with middle click.\nChanges apply on screen re-open..")
+                        new Module("Favourites", GuiFavourites.instance, "Allows you to mark/unmark certain features as favourite with middle click.\nChanges apply on screen re-open.")
                 ))
         );
     }
@@ -793,11 +799,11 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
     @Override
     protected void build(FlowLayout root) {
         this.categories = buildCategories();
-        if (ClickGuiFavourites.instance.isActive()) {
+        if (GuiFavourites.instance.isActive()) {
             List<Category> list = new ArrayList<>(this.categories);
             List<Module> favourites = list.stream()
                     .flatMap(c -> c.features.stream())
-                    .filter(m -> ClickGuiFavourites.isFavourite(m.feature.key()))
+                    .filter(m -> GuiFavourites.isFavourite(m.feature.key()))
                     .toList();
             if (!favourites.isEmpty()) {
                 list.addFirst(new Category("Favourite", favourites));
@@ -887,8 +893,8 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
         graphics.pose().pushMatrix();
-        ClickGuiScale.Scaled scaled = ClickGuiScale.scale(mouseX, mouseY, this.width, this.height);
-        ClickGuiScale.applyScaling(graphics, this.width, this.height);
+        GuiScale.Scaled scaled = GuiScale.scale(mouseX, mouseY, this.width, this.height);
+        GuiScale.applyScaling(graphics, this.width, this.height);
         super.extractRenderState(graphics, (int) scaled.x(), (int) scaled.y(), a);
         graphics.pose().popMatrix();
     }
@@ -896,7 +902,7 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
     @Override
     protected void drawComponentTooltip(GuiGraphicsExtractor drawContext, int mouseX, int mouseY, float tickDelta) {
         drawContext.pose().pushMatrix();
-        ClickGuiScale.Scaled scaled = ClickGuiScale.scale(mouseX, mouseY, this.width, this.height);
+        GuiScale.Scaled scaled = GuiScale.scale(mouseX, mouseY, this.width, this.height);
         drawContext.pose().translate((float) (mouseX - scaled.x()), (float) (mouseY - scaled.y()));
         super.drawComponentTooltip(drawContext, (int) scaled.x(), (int) scaled.y(), tickDelta);
         drawContext.pose().popMatrix();
@@ -904,31 +910,31 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubled) {
-        ClickGuiScale.Scaled scaled = ClickGuiScale.scale(event, this.width, this.height);
+        GuiScale.Scaled scaled = GuiScale.scale(event, this.width, this.height);
         return super.mouseClicked(scaled.event(), doubled);
     }
 
     @Override
     public boolean mouseReleased(@NonNull MouseButtonEvent event) {
-        ClickGuiScale.Scaled scaled = ClickGuiScale.scale(event, this.width, this.height);
+        GuiScale.Scaled scaled = GuiScale.scale(event, this.width, this.height);
         return super.mouseReleased(scaled.event());
     }
 
     @Override
     public void mouseMoved(double x, double y) {
-        ClickGuiScale.Scaled scaled = ClickGuiScale.scale(x, y, this.width, this.height);
+        GuiScale.Scaled scaled = GuiScale.scale(x, y, this.width, this.height);
         super.mouseMoved(scaled.x(), scaled.y());
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
-        ClickGuiScale.Scaled scaled = ClickGuiScale.scale(click, this.width, this.height);
+        GuiScale.Scaled scaled = GuiScale.scale(click, this.width, this.height);
         return super.mouseDragged(scaled.event(), deltaX / scaled.scale(), deltaY / scaled.scale());
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        ClickGuiScale.Scaled scaled = ClickGuiScale.scale(mouseX, mouseY, this.width, this.height);
+        GuiScale.Scaled scaled = GuiScale.scale(mouseX, mouseY, this.width, this.height);
         return super.mouseScrolled(scaled.x(), scaled.y(), horizontalAmount, verticalAmount);
     }
 

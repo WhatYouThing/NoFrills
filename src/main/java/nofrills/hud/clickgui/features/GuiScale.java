@@ -8,7 +8,7 @@ import nofrills.config.SettingDouble;
 
 import static nofrills.Main.mc;
 
-public class ClickGuiScale {
+public class GuiScale {
     public static final Feature instance = new Feature("clickGuiScale");
 
     public static final SettingDouble scale = new SettingDouble(1.0, "scale", instance);

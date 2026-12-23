@@ -173,6 +173,17 @@ public class SettingsScreen extends BaseOwoScreen<FlowLayout> {
     }
 
     @Override
+    public void added() {
+        super.added();
+        // the adapter and its FocusHandler are reused across open/close cycles, so clear any
+        // stale focus (e.g. a slider from a previous session) - otherwise it would capture
+        // mouse movement/drag as soon as this screen is reopened
+        if (this.uiAdapter != null && this.uiAdapter.rootComponent != null && this.uiAdapter.rootComponent.focusHandler() != null) {
+            this.uiAdapter.rootComponent.focusHandler().focus(null, UIComponent.FocusSource.MOUSE_CLICK);
+        }
+    }
+
+    @Override
     public void onClose() {
         mc.gui.setScreen(this.previous != null ? this.previous : new ClickGui());
     }

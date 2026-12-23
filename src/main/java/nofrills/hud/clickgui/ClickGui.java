@@ -9,7 +9,9 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.ScrollContainer;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.*;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import nofrills.features.dungeons.*;
@@ -33,11 +35,13 @@ import nofrills.hud.HudManager;
 import nofrills.hud.clickgui.components.FlatTextbox;
 import nofrills.hud.clickgui.components.PlainLabel;
 import nofrills.hud.clickgui.components.ScrollStickyContainer;
+import nofrills.hud.clickgui.features.ClickGuiScale;
 import nofrills.hud.clickgui.settings.*;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Utils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
 import java.util.List;
 import java.util.Optional;
@@ -51,8 +55,6 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
     public ScrollStickyContainer<FlowLayout> categoriesParent;
     public ScrollStickyContainer<FlowLayout> modulesParent;
     public FlatTextbox searchBox;
-    public int mouseX = 0;
-    public int mouseY = 0;
 
     public static List<Category> buildCategories() {
         return Lists.newArrayList(
@@ -770,7 +772,13 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new ColorPicker("Radius Color", PhantomleafSolver.colorRadius, "The color of the circle indicating your distance to the Phantomleaf.")
                         ))
                 )),
-                new Category("HUD", HudManager.getElements().stream().map(Module::new).toList())
+                new Category("HUD", HudManager.getElements().stream().map(Module::new).toList()),
+                new Category("GUI", List.of(
+                        new Module("Scale", ClickGuiScale.instance, "Scales the main GUI screen up or down.", new SettingsScreen(List.of(
+                                new SliderDouble("Multiplier", 0.5, 5.0, 0.25, ClickGuiScale.scale, "The scale multiplier."),
+                                new Toggle("Dynamic Scale", ClickGuiScale.dynamic, "Dynamically scales the GUI to the highest available scale.\nOverrides the scale multiplier when enabled.")
+                        )))
+                ))
         );
     }
 
@@ -782,7 +790,7 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
     @Override
     protected void build(FlowLayout root) {
         this.categories = buildCategories();
-        root.surface(Surface.VANILLA_TRANSLUCENT).alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
+        root.surface(Surface.BLANK).alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
         FlowLayout header = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
         header.surface(Surface.flat(RenderColor.DARK_GRAY.scaled(0.25f).argb()))
                 .verticalAlignment(VerticalAlignment.CENTER)
@@ -803,12 +811,11 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
             this.searchBox.setSuggestion(s.isEmpty() ? "Search..." : "");
             this.updateCategories(Optional.ofNullable(lastCategory.get()).orElse(this.categories.getFirst()));
         });
-        int listHeight = Math.max((int) (mc.getWindow().getGuiScaledHeight() * 0.67), 180);
         FlowLayout parent = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
         parent.surface(Surface.flat(RenderColor.DARK_GRAY.scaled(0.25f).argb())).padding(Insets.of(0, 10, 10, 10));
         this.categoriesParent = new ScrollStickyContainer<>(
                 Sizing.content(),
-                Sizing.fixed(listHeight),
+                Sizing.fixed(180),
                 UIContainers.verticalFlow(Sizing.content(), Sizing.content())
         );
         this.categoriesParent
@@ -821,7 +828,7 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                 .horizontalSizing(Sizing.fixed(90));
         this.modulesParent = new ScrollStickyContainer<>(
                 Sizing.content(),
-                Sizing.fixed(listHeight),
+                Sizing.fixed(180),
                 UIContainers.verticalFlow(Sizing.content(), Sizing.content())
         );
         this.modulesParent
@@ -854,6 +861,61 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
         }
         this.uiAdapter.rootComponent.focusHandler().focus(this.searchBox, UIComponent.FocusSource.KEYBOARD_CYCLE);
         return this.searchBox.keyPressed(input);
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        if (this.uiAdapter != null) {
+            Surface.VANILLA_TRANSLUCENT.draw(OwoUIGraphics.of(graphics), this.uiAdapter.rootComponent);
+        }
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        graphics.pose().pushMatrix();
+        ClickGuiScale.Scaled scaled = ClickGuiScale.scale(mouseX, mouseY, this.width, this.height);
+        ClickGuiScale.applyScaling(graphics, this.width, this.height);
+        super.extractRenderState(graphics, (int) scaled.x(), (int) scaled.y(), a);
+        graphics.pose().popMatrix();
+    }
+
+    @Override
+    protected void drawComponentTooltip(GuiGraphicsExtractor drawContext, int mouseX, int mouseY, float tickDelta) {
+        drawContext.pose().pushMatrix();
+        ClickGuiScale.Scaled scaled = ClickGuiScale.scale(mouseX, mouseY, this.width, this.height);
+        drawContext.pose().translate((float) (mouseX - scaled.x()), (float) (mouseY - scaled.y()));
+        super.drawComponentTooltip(drawContext, (int) scaled.x(), (int) scaled.y(), tickDelta);
+        drawContext.pose().popMatrix();
+    }
+
+    @Override
+    public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubled) {
+        ClickGuiScale.Scaled scaled = ClickGuiScale.scale(event, this.width, this.height);
+        return super.mouseClicked(scaled.event(), doubled);
+    }
+
+    @Override
+    public boolean mouseReleased(@NonNull MouseButtonEvent event) {
+        ClickGuiScale.Scaled scaled = ClickGuiScale.scale(event, this.width, this.height);
+        return super.mouseReleased(scaled.event());
+    }
+
+    @Override
+    public void mouseMoved(double x, double y) {
+        ClickGuiScale.Scaled scaled = ClickGuiScale.scale(x, y, this.width, this.height);
+        super.mouseMoved(scaled.x(), scaled.y());
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
+        ClickGuiScale.Scaled scaled = ClickGuiScale.scale(click, this.width, this.height);
+        return super.mouseDragged(scaled.event(), deltaX / scaled.scale(), deltaY / scaled.scale());
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        ClickGuiScale.Scaled scaled = ClickGuiScale.scale(mouseX, mouseY, this.width, this.height);
+        return super.mouseScrolled(scaled.x(), scaled.y(), horizontalAmount, verticalAmount);
     }
 
     @Override

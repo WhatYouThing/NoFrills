@@ -12,6 +12,7 @@ import nofrills.events.EventListener;
 import nofrills.events.WorldTickEvent;
 import nofrills.features.tweaks.LegacyTextures;
 import nofrills.features.tweaks.MiddleClickOverride;
+import nofrills.hud.clickgui.ClickGui;
 
 import java.io.IOException;
 import java.net.URI;
@@ -30,6 +31,11 @@ import static nofrills.Main.mc;
 @EventListener
 public class NoFrillsAPI {
     private static final HttpClient httpClient = HttpClient.newBuilder().build();
+    private static final List<Feature> withFlags = ClickGui.buildCategories().stream()
+            .flatMap(c -> c.features.stream())
+            .map(m -> m.feature)
+            .filter(f -> !f.getFlags().isEmpty())
+            .toList();
     private static final List<RefreshTask> tasks = List.of(
             new RefreshTask(1200, APIFlags.UsePricingAPI, _ -> Thread.startVirtualThread(() -> {
                 try {
@@ -148,12 +154,7 @@ public class NoFrillsAPI {
     }
 
     public static boolean usingFlag(APIFlags flag) {
-        for (Feature feature : Feature.withFlags) {
-            if (feature.hasFlag(flag) && feature.isActive()) {
-                return true;
-            }
-        }
-        return false;
+        return withFlags.stream().anyMatch(f -> f.hasFlag(flag) && f.isActive());
     }
 
     @EventHandler

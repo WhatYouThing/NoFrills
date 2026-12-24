@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import nofrills.config.Feature;
 import nofrills.hud.HudElement;
 import nofrills.hud.clickgui.components.PlainLabel;
+import nofrills.hud.clickgui.features.GuiFavourites;
 
 public final class Module extends FlowLayout {
     public boolean active = false;
@@ -55,6 +56,8 @@ public final class Module extends FlowLayout {
                 this.toggleFeature(this.element != null ? !this.element.isAdded() : !this.feature.isActive(), true);
             } else if (click.button() == InputConstants.MOUSE_BUTTON_RIGHT && this.options != null) {
                 this.options.open();
+            } else if (click.button() == InputConstants.MOUSE_BUTTON_MIDDLE) {
+                GuiFavourites.toggleFavourite(this.feature.key());
             }
             return true;
         }

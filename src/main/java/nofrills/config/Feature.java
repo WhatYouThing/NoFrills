@@ -3,10 +3,8 @@ package nofrills.config;
 import com.google.gson.JsonObject;
 
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 public class Feature {
-    public static final CopyOnWriteArrayList<Feature> withFlags = new CopyOnWriteArrayList<>();
     public String key;
     private int hash = 0;
     private boolean value = false;
@@ -21,7 +19,6 @@ public class Feature {
     public Feature(String key, APIFlags... featureFlags) {
         this(key);
         this.flags = List.of(featureFlags);
-        withFlags.add(this);
     }
 
     public String key() {

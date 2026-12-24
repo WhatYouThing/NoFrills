@@ -34,7 +34,7 @@ public class PillarAlert {
         if (instance.isActive()) {
             if (SlayerUtil.isFightingBoss(SlayerUtil.BLAZE)) {
                 pillarCache.get().stream()
-                        .filter(p -> p.getValue() >= 90 && p.getValue() <= 110)
+                        .filter(p -> p.getValue() >= 90 && p.getValue() <= 105)
                         .findFirst()
                         .ifPresent(e -> {
                             if (e.getKey().getCustomName() != null) {

@@ -5,6 +5,7 @@ import io.wispforest.owo.config.ui.ConfigScreenProviders;
 import meteordevelopment.orbit.EventBus;
 import meteordevelopment.orbit.IEventBus;
 import net.azureaaron.renderchest.api.CustomGlowCallback;
+import net.azureaaron.renderchest.api.GlowConstants;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -96,7 +97,16 @@ public class Main implements ModInitializer {
             return !cancelled;
         });
 
-        CustomGlowCallback.EVENT.register(((entity, _) -> eventBus.post(new EntitySubmitGlowEvent(entity)).getColor()));
+        CustomGlowCallback.EVENT.register(((entity, _) -> {
+            EntitySubmitGlowEvent event = eventBus.post(new EntitySubmitGlowEvent(entity));
+            if (event.isCancelled()) {
+                return GlowConstants.REMOVE_GLOW;
+            }
+            if (event.hasColor) {
+                return event.color;
+            }
+            return GlowConstants.NO_GLOW;
+        }));
 
         eventBus.registerLambdaFactory(MOD_ID, (lookupInMethod, glass) -> (MethodHandles.Lookup) lookupInMethod.invoke(null, glass, MethodHandles.lookup()));
 

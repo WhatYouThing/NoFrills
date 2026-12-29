@@ -22,22 +22,18 @@ public class GuiScale {
     }
 
     public static void applyScaling(GuiGraphicsExtractor context, int width, int height) {
-        if (instance.isActive()) {
-            float scale = (float) getScale();
-            context.pose().translate(width * 0.5f, height * 0.5f);
-            context.pose().scale(scale, scale);
-            context.pose().translate(-width * 0.5f, -height * 0.5f);
-        }
+        float scale = (float) getScale();
+        context.pose().translate(width * 0.5f, height * 0.5f);
+        context.pose().scale(scale, scale);
+        context.pose().translate(-width * 0.5f, -height * 0.5f);
     }
 
     public static Scaled scale(double x, double y, int width, int height) {
-        if (instance.isActive()) {
-            double scale = getScale();
-            if (scale != 1.0) {
-                double scaledX = (x - width * 0.5) / scale + width * 0.5;
-                double scaledY = (y - height * 0.5) / scale + height * 0.5;
-                return new Scaled(scaledX, scaledY, scale, null);
-            }
+        double scale = getScale();
+        if (scale != 1.0) {
+            double scaledX = (x - width * 0.5) / scale + width * 0.5;
+            double scaledY = (y - height * 0.5) / scale + height * 0.5;
+            return new Scaled(scaledX, scaledY, scale, null);
         }
         return new Scaled(x, y, 1.0, null);
     }

@@ -143,7 +143,7 @@ public class VesuviusSolver {
     @EventHandler
     private static void onSlotUpdate(SlotUpdateEvent event) {
         if (instance.isActive() && !event.stack.isEmpty() && !event.isInventory && Utils.isInLootArea()) {
-            if (Utils.isPaginatedMenu(event.title, "Croesus") || Utils.isPaginatedMenu(event.title, "Vesuvius")) {
+            if (event.isPaginatedMenu("Croesus") || event.isPaginatedMenu("Vesuvius")) {
                 highlightLoot(event.stack, event.slot);
             } else if (event.title.startsWith("Kuudra - ")) {
                 highlightChest(event.stack, event.slot);

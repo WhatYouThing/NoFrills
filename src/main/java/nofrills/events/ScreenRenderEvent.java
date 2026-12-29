@@ -44,7 +44,7 @@ public class ScreenRenderEvent {
     }
 
     public boolean isPaginatedMenu(String match) {
-        return Utils.isPaginatedMenu(this.title, match);
+        return Utils.getPaginationPattern(this.title).matcher(match).matches();
     }
 
     public void drawLine(int firstId, int secondId, double width, RenderColor color) {

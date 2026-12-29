@@ -1,5 +1,6 @@
 package nofrills.hud.elements;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.core.OwoUIGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -11,12 +12,12 @@ import net.minecraft.world.item.ItemStack;
 import nofrills.config.Feature;
 import nofrills.config.SettingBool;
 import nofrills.events.ChatMsgEvent;
+import nofrills.events.SlotBeforeClickEvent;
 import nofrills.events.TabListUpdateEvent;
 import nofrills.hud.ListeningHudElement;
 import nofrills.hud.SimpleTextElement;
 import nofrills.hud.clickgui.settings.Toggle;
 import nofrills.misc.Utils;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.regex.Matcher;
@@ -31,6 +32,8 @@ public final class PetDisplay extends SimpleTextElement implements ListeningHudE
     private final Pattern petMenuPattern = Pattern.compile("(?:.* |)\\[Lvl [0-9]*] (\\[.*] )?(?<pet>.*)");
     private final Pattern tabListPattern = Pattern.compile(" (?:No pet selected|\\[Lvl [0-9]*] (\\[.*] )?(?<pet>.*))");
     private final Pattern loadoutsPattern = Pattern.compile("Pet: (?:None|\\[Lvl [0-9]*] (\\[.*] )?(?<pet>.*))");
+    private final Pattern loadoutsTitlePattern = Utils.getPaginationPattern("Loadouts");
+    private final Pattern petsTitlePattern = Utils.getPaginationPattern("Pets");
 
     public PetDisplay() {
         super(Component.literal("§cNo Pet"), new Feature("petDisplayElement"), "Pet Display");
@@ -64,13 +67,13 @@ public final class PetDisplay extends SimpleTextElement implements ListeningHudE
         mc.execute(() -> this.setText(this.compact.value() ? this.defaultText : Component.literal("Pet: ").append(this.defaultText)));
     }
 
-    // lower level mixin instead of click event for better mod support
-    public void handleInput(int slotNum, int buttonNum, ContainerInput containerInput) {
+    @Override
+    public void onSlotBeforeClick(SlotBeforeClickEvent event) {
         if (mc.gui.screen() instanceof AbstractContainerScreen<?> container) {
-            if (slotNum < 0 || slotNum >= container.getMenu().slots.size()) return;
-            Slot slot = container.getMenu().getSlot(slotNum);
-            String title = container.getTitle().getString();
-            if (containerInput.equals(ContainerInput.PICKUP) && Utils.isPaginatedMenu(title, "Loadouts")) {
+            Slot slot = event.slot();
+            if (slot == null) return;
+            String title = Utils.toPlain(container.getTitle());
+            if (event.containerInput.equals(ContainerInput.PICKUP) && this.loadoutsTitlePattern.matcher(title).matches()) {
                 List<Component> lore = Utils.getLoreText(slot.getItem());
                 if (lore.stream().anyMatch(c -> Utils.toPlain(c).equals("Left-click to equip!"))) {
                     for (Component text : lore) {
@@ -84,15 +87,14 @@ public final class PetDisplay extends SimpleTextElement implements ListeningHudE
                         return;
                     }
                 }
-            } else if (Utils.isPaginatedMenu(title, "Pets")) {
-                if (containerInput.equals(ContainerInput.QUICK_MOVE)) return;
+            } else if (!event.containerInput.equals(ContainerInput.QUICK_MOVE) && this.petsTitlePattern.matcher(title).matches()) {
                 ItemStack stack = slot.getItem();
                 String name = Utils.toPlain(stack.getHoverName());
                 Matcher matcher = this.petMenuPattern.matcher(name);
                 if (!matcher.matches()) return;
                 List<String> lore = Utils.getLoreLines(stack);
                 if (lore.contains("Left-click to summon!")) {
-                    if (containerInput.equals(ContainerInput.PICKUP) && buttonNum == GLFW.GLFW_MOUSE_BUTTON_RIGHT)
+                    if (event.containerInput.equals(ContainerInput.PICKUP) && event.buttonNum == InputConstants.MOUSE_BUTTON_RIGHT)
                         return;
                     this.apply(matcher.group("pet"), name, stack.getHoverName());
                 } else if (lore.contains("Click to despawn!")) {

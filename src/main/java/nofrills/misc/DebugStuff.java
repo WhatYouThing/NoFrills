@@ -38,6 +38,7 @@ public class DebugStuff {
     private static boolean logNametags = false;
     private static boolean logParticles = false;
     private static boolean logEntityUpdates = false;
+    private static boolean showSlotIds = false;
 
     private static void print(MutableComponent text) {
         Utils.infoRaw(text.setStyle(text.getStyle().withHoverEvent(new HoverEvent.ShowText(Component.literal("at tick: " + tickCounter)))));
@@ -194,6 +195,15 @@ public class DebugStuff {
         }
     }
 
+    public static void toggleShowSlotIds() {
+        showSlotIds = !showSlotIds;
+        if (showSlotIds) {
+            Utils.info("Slot IDs enabled.");
+        } else {
+            Utils.info("Slot IDs disabled.");
+        }
+    }
+
     @EventHandler
     private static void onSound(PlaySoundEvent event) {
         if (logSounds) {
@@ -251,6 +261,13 @@ public class DebugStuff {
     private static void onRemoved(EntityRemovedEvent event) {
         if (logEntityUpdates) {
             logNbt("entity remove (tick " + tickCounter + "): {}", event.entity);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    private static void onTooltip(TooltipRenderEvent event) {
+        if (showSlotIds && event.slot != null) {
+            event.addLine(Component.literal("Slot ID: " + event.slot.index));
         }
     }
 

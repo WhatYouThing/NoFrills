@@ -10,7 +10,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import nofrills.features.misc.AutoSave;
-import nofrills.hud.elements.Armor;
 import nofrills.misc.RenderColor;
 import org.jetbrains.annotations.NotNull;
 
@@ -39,14 +38,14 @@ public class HudEditorScreen extends BaseOwoScreen<FlowLayout> {
     protected void build(FlowLayout root) {
         root.surface(Surface.VANILLA_TRANSLUCENT);
         root.allowOverflow(false);
-        for (HudElement element : HudManager.getElements()) {
-            if (element.isAdded()) {
-                root.child(element);
-            }
-            if (element instanceof Armor armorElement) {
-                armorElement.updateArmor();
-            }
-        }
+        HudManager.getElements().stream()
+                .filter(HudElement::isAdded)
+                .forEach(e -> {
+                    if (e instanceof ListeningHudElement listening) {
+                        listening.onHudEditorOpen();
+                    }
+                    root.child(e);
+                });
     }
 
     @Override

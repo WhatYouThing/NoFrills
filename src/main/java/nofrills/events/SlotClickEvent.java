@@ -27,6 +27,6 @@ public final class SlotClickEvent extends Cancellable {
     }
 
     public boolean isPaginatedMenu(String match) {
-        return Utils.isPaginatedMenu(this.title, match);
+        return Utils.getPaginationPattern(this.title).matcher(match).matches();
     }
 }

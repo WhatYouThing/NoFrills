@@ -76,6 +76,10 @@ public class SkyblockData {
         return area;
     }
 
+    public static Pattern getAreaPattern() {
+        return areaPattern;
+    }
+
     public static ConcurrentHashSet<String> getKnownAreas() {
         return knownAreas;
     }

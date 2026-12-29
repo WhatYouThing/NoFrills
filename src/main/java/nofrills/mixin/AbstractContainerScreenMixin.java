@@ -24,6 +24,7 @@ import nofrills.features.general.NoRender;
 import nofrills.features.tweaks.MiddleClickFix;
 import nofrills.features.tweaks.MiddleClickOverride;
 import nofrills.misc.SlotOptions;
+import nofrills.misc.Utils;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -67,7 +68,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             ci.cancel();
             return;
         }
-        if (eventBus.post(new SlotClickEvent(slot, slotId, button, actionType, this.title.getString(), this.menu)).isCancelled()) {
+        if (eventBus.post(new SlotClickEvent(slot, slotId, button, actionType, Utils.toPlain(this.title), this.menu)).isCancelled()) {
             ci.cancel();
         }
     }

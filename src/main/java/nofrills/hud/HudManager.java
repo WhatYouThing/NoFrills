@@ -19,7 +19,6 @@ import static nofrills.Main.mc;
 public class HudManager {
     public static final DungeonMap dungeonMap = new DungeonMap();
     public static final PickaxeAbilityTimer pickAbilityTimer = new PickaxeAbilityTimer();
-    public static final PetDisplay petDisplay = new PetDisplay();
     public static final CustomTitleContainer customTitleContainer = new CustomTitleContainer();
     public static final List<HudElement> elements = List.of(
             new FPS(),
@@ -58,9 +57,10 @@ public class HudManager {
             new SlayerCocoonTimer(),
             new ChestCounter(),
             new ShaftEnterTimer(),
+            new PetDisplay(),
+            new Equipment(),
             dungeonMap,
             pickAbilityTimer,
-            petDisplay,
             customTitleContainer
     );
 
@@ -182,6 +182,11 @@ public class HudManager {
     @EventHandler
     private static void onSlotClick(SlotClickEvent event) {
         forEachListening(element -> element.onSlotClick(event));
+    }
+
+    @EventHandler
+    private static void onSlotClick(SlotBeforeClickEvent event) {
+        forEachListening(element -> element.onSlotBeforeClick(event));
     }
 
     public static class CustomTitle {

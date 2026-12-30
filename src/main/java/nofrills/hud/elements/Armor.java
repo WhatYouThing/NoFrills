@@ -5,6 +5,7 @@ import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.*;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import nofrills.config.Feature;
@@ -15,6 +16,7 @@ import nofrills.hud.clickgui.settings.EnumToggle;
 import nofrills.misc.Utils;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import static nofrills.Main.mc;
 
@@ -54,6 +56,11 @@ public final class Armor extends HudElement implements ListeningHudElement {
         this.updateArmor();
     }
 
+    @Override
+    public void onHudEditorOpen() {
+        this.updateArmor();
+    }
+
     private FlowLayout getAlignment(Alignment alignment) {
         FlowLayout container = switch (alignment) {
             case Horizontal -> UIContainers.horizontalFlow(Sizing.fixed(72), Sizing.fixed(18));
@@ -69,12 +76,9 @@ public final class Armor extends HudElement implements ListeningHudElement {
 
     private List<ItemStack> getArmorItems() {
         if (this.isEditingHud()) {
-            return List.of(
-                    Items.LEATHER_HELMET.getDefaultInstance(),
-                    Items.LEATHER_CHESTPLATE.getDefaultInstance(),
-                    Items.LEATHER_LEGGINGS.getDefaultInstance(),
-                    Items.LEATHER_BOOTS.getDefaultInstance()
-            );
+            return Stream.of(Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS)
+                    .map(Item::getDefaultInstance)
+                    .toList();
         }
         if (mc.player != null) {
             return Utils.getEntityArmor(mc.player);
@@ -82,7 +86,7 @@ public final class Armor extends HudElement implements ListeningHudElement {
         return List.of(ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY);
     }
 
-    public void updateArmor() {
+    private void updateArmor() {
         List<ItemStack> armor = this.getArmorItems();
         List<UIComponent> children = this.content.children();
         for (int i = 0; i <= 3; i++) {

@@ -783,7 +783,7 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                                 new SliderDouble("Multiplier", 0.5, 5.0, 0.25, GuiScale.scale, "The scale multiplier."),
                                 new Toggle("Dynamic Scale", GuiScale.dynamic, "Dynamically scales the GUI to the highest available scale.\nOverrides the scale multiplier when enabled.")
                         ))),
-                        new Module("Favourites", GuiFavourites.instance, "Allows you to mark/unmark certain features as favourite with middle click.\nChanges apply on screen re-open.")
+                        new Module("Favourites", GuiFavourites.instance, "Allows you to mark/unmark certain features as favourite with middle click.")
                 ))
         );
     }
@@ -889,50 +889,78 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        graphics.pose().pushMatrix();
-        GuiScale.Scaled scaled = GuiScale.scale(mouseX, mouseY, this.width, this.height);
-        GuiScale.applyScaling(graphics, this.width, this.height);
-        super.extractRenderState(graphics, (int) scaled.x(), (int) scaled.y(), a);
-        graphics.pose().popMatrix();
+        if (GuiScale.instance.isActive()) {
+            graphics.pose().pushMatrix();
+            GuiScale.Scaled scaled = GuiScale.scale(mouseX, mouseY, this.width, this.height);
+            GuiScale.applyScaling(graphics, this.width, this.height);
+            super.extractRenderState(graphics, (int) scaled.x(), (int) scaled.y(), a);
+            graphics.pose().popMatrix();
+        } else {
+            super.extractRenderState(graphics, mouseX, mouseY, a);
+        }
     }
 
     @Override
     protected void drawComponentTooltip(GuiGraphicsExtractor drawContext, int mouseX, int mouseY, float tickDelta) {
-        drawContext.pose().pushMatrix();
-        GuiScale.Scaled scaled = GuiScale.scale(mouseX, mouseY, this.width, this.height);
-        drawContext.pose().translate((float) (mouseX - scaled.x()), (float) (mouseY - scaled.y()));
-        super.drawComponentTooltip(drawContext, (int) scaled.x(), (int) scaled.y(), tickDelta);
-        drawContext.pose().popMatrix();
+        if (GuiScale.instance.isActive()) {
+            drawContext.pose().pushMatrix();
+            GuiScale.Scaled scaled = GuiScale.scale(mouseX, mouseY, this.width, this.height);
+            drawContext.pose().translate((float) (mouseX - scaled.x()), (float) (mouseY - scaled.y()));
+            super.drawComponentTooltip(drawContext, (int) scaled.x(), (int) scaled.y(), tickDelta);
+            drawContext.pose().popMatrix();
+        } else {
+            super.drawComponentTooltip(drawContext, mouseX, mouseY, tickDelta);
+        }
     }
 
     @Override
     public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubled) {
-        GuiScale.Scaled scaled = GuiScale.scale(event, this.width, this.height);
-        return super.mouseClicked(scaled.event(), doubled);
+        if (GuiScale.instance.isActive()) {
+            GuiScale.Scaled scaled = GuiScale.scale(event, this.width, this.height);
+            return super.mouseClicked(scaled.event(), doubled);
+        } else {
+            return super.mouseClicked(event, doubled);
+        }
     }
 
     @Override
     public boolean mouseReleased(@NonNull MouseButtonEvent event) {
-        GuiScale.Scaled scaled = GuiScale.scale(event, this.width, this.height);
-        return super.mouseReleased(scaled.event());
+        if (GuiScale.instance.isActive()) {
+            GuiScale.Scaled scaled = GuiScale.scale(event, this.width, this.height);
+            return super.mouseReleased(scaled.event());
+        } else {
+            return super.mouseReleased(event);
+        }
     }
 
     @Override
     public void mouseMoved(double x, double y) {
-        GuiScale.Scaled scaled = GuiScale.scale(x, y, this.width, this.height);
-        super.mouseMoved(scaled.x(), scaled.y());
+        if (GuiScale.instance.isActive()) {
+            GuiScale.Scaled scaled = GuiScale.scale(x, y, this.width, this.height);
+            super.mouseMoved(scaled.x(), scaled.y());
+        } else {
+            super.mouseMoved(x, y);
+        }
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
-        GuiScale.Scaled scaled = GuiScale.scale(click, this.width, this.height);
-        return super.mouseDragged(scaled.event(), deltaX / scaled.scale(), deltaY / scaled.scale());
+        if (GuiScale.instance.isActive()) {
+            GuiScale.Scaled scaled = GuiScale.scale(click, this.width, this.height);
+            return super.mouseDragged(scaled.event(), deltaX / scaled.scale(), deltaY / scaled.scale());
+        } else {
+            return super.mouseDragged(click, deltaX, deltaY);
+        }
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        GuiScale.Scaled scaled = GuiScale.scale(mouseX, mouseY, this.width, this.height);
-        return super.mouseScrolled(scaled.x(), scaled.y(), horizontalAmount, verticalAmount);
+        if (GuiScale.instance.isActive()) {
+            GuiScale.Scaled scaled = GuiScale.scale(mouseX, mouseY, this.width, this.height);
+            return super.mouseScrolled(scaled.x(), scaled.y(), horizontalAmount, verticalAmount);
+        } else {
+            return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        }
     }
 
     @Override

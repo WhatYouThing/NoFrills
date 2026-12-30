@@ -89,6 +89,7 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -99,6 +100,7 @@ public class Utils {
     private static final GuiMessageTag noFrillsIndicator = new GuiMessageTag(0x5ca0bf, null, Component.nullToEmpty("Message from NoFrills mod."), "NoFrills Mod");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Supplier<ModContainer> modContainer = () -> FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow();
+    private static final Pattern itemCategoryPattern = Pattern.compile("(a )?(?<rarity>COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL|VERY SPECIAL|ADMIN)( (DUNGEON )?(?<category>[A-Z ]*))?( a)?");
     private static final Cache<String, Pattern> patternCache = CacheBuilder.newBuilder()
             .expireAfterAccess(Duration.ofMinutes(30L))
             .maximumSize(10000L)
@@ -588,6 +590,16 @@ public class Utils {
         return id;
     }
 
+    /**
+     * Finds and returns a matcher for the item's rarity and category lore line. Includes <code>rarity</code> and <code>category</code> regex groups.
+     */
+    public static Optional<Matcher> getSkyBlockCategory(ItemStack stack) {
+        return getLoreLines(stack).stream()
+                .map(itemCategoryPattern::matcher)
+                .filter(Matcher::matches)
+                .findFirst();
+    }
+
     public static Pattern pattern(@Language("RegExp") @NonNls @NonNull String regex, @MagicConstant(flagsFromClass = Pattern.class) int flags) {
         try {
             return patternCache.get(regex + flags, () -> Pattern.compile(regex, flags));
@@ -604,8 +616,15 @@ public class Utils {
         return pattern(".* x[0-9]*").matcher(name).matches();
     }
 
-    public static boolean isPaginatedMenu(String title, String match) {
-        return pattern("(?:|\\([0-9]*/[0-9]*\\) )" + match).matcher(title).matches();
+    /**
+     * Generates a Pattern that matches with screen titles, even if they include pagination.
+     *
+     * @param title The title of the screen to match with.
+     *              For example, supplying "Pets" would match with both "Pets" (exact) and "(X/Y) Pets" (with pagination)
+     * @return The pattern, including <code>current</code> and <code>max</code> groups for page numbers as long as pagination is present
+     */
+    public static Pattern getPaginationPattern(String title) {
+        return pattern("(?:|\\((?<current>[0-9]*)/(?<max>[0-9]*)\\) )" + title);
     }
 
     public static GameProfile getTextures(ItemStack stack) {
@@ -653,6 +672,7 @@ public class Utils {
     }
 
     public static ItemStack deserializeStack(JsonElement nbt) {
+        if (nbt instanceof JsonObject object && object.isEmpty()) return ItemStack.EMPTY;
         try {
             return MinecraftEndecs.ITEM_STACK.decodeFully(GsonDeserializer::of, nbt);
         } catch (Exception _) {
@@ -661,6 +681,7 @@ public class Utils {
     }
 
     public static JsonElement serializeStack(ItemStack stack) {
+        if (stack.isEmpty()) return new JsonObject();
         try {
             return MinecraftEndecs.ITEM_STACK.encodeFully(GsonSerializer::of, stack);
         } catch (Exception _) {

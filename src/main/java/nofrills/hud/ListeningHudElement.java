@@ -13,6 +13,9 @@ public interface ListeningHudElement {
     default void onServerJoin() {
     }
 
+    default void onHudEditorOpen() {
+    }
+
     default void onSendPacket(SendPacketEvent event) {
     }
 
@@ -38,6 +41,9 @@ public interface ListeningHudElement {
     }
 
     default void onSlotClick(SlotClickEvent event) {
+    }
+
+    default void onSlotBeforeClick(SlotBeforeClickEvent event) {
     }
 
     default void onTabListUpdate(TabListUpdateEvent event) {

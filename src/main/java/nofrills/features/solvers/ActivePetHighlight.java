@@ -22,7 +22,7 @@ public class ActivePetHighlight {
 
     @EventHandler
     private static void onSlotUpdate(SlotUpdateEvent event) {
-        if (instance.isActive() && event.slot != null && !event.isInventory && Utils.isPaginatedMenu(event.title, "Pets") && isEquippedPet(event.stack)) {
+        if (instance.isActive() && event.slot != null && !event.isInventory && event.isPaginatedMenu("Pets") && isEquippedPet(event.stack)) {
             SlotOptions.setBackground(event.slot, color.value());
         }
     }

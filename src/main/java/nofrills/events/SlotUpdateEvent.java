@@ -28,12 +28,12 @@ public class SlotUpdateEvent {
         this.slotId = slotId;
         this.slot = this.slotId >= 0 & this.slotId < this.handler.slots.size() ? this.handler.getSlot(this.slotId) : null;
         this.stack = this.inventory.getItem(this.slotId);
-        this.title = screen.getTitle().getString();
+        this.title = Utils.toPlain(screen.getTitle());
         this.isFinal = packet.getSlot() == handler.slots.getLast().index;
         this.isInventory = this.stack.equals(ItemStack.EMPTY);
     }
 
     public boolean isPaginatedMenu(String match) {
-        return Utils.isPaginatedMenu(this.title, match);
+        return Utils.getPaginationPattern(this.title).matcher(match).matches();
     }
 }

@@ -23,8 +23,9 @@ public class KillTimer {
     private static void onMessage(ChatMsgEvent event) {
         if (instance.isActive()) {
             if (SlayerUtil.isQuestCompleteMessage(event.msg()) || SlayerUtil.isBossCocoonedMessage(event.msg())) {
-                long time = Instant.now().toEpochMilli() - spawnedAt.get();
-                if (time <= 0) return;
+                long spawned = spawnedAt.get();
+                if (spawned == 0) return;
+                long time = Instant.now().toEpochMilli() - spawned;
                 Utils.infoRaw(Component.literal("Slayer boss took " + Utils.formatDecimal(time * 0.001) + "s ").withStyle(ChatFormatting.GREEN)
                         .append(Component.literal("to kill.").withStyle(ChatFormatting.GREEN))
                 );

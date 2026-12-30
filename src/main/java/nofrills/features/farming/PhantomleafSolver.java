@@ -17,7 +17,6 @@ import nofrills.misc.ConcurrentHashSet;
 import nofrills.misc.RenderColor;
 import nofrills.misc.Symbols;
 import nofrills.misc.Utils;
-import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.Comparator;
 import java.util.Map;
@@ -55,10 +54,8 @@ public class PhantomleafSolver {
         double calculated = (1.0 - volume) * 30.0;
         BlockPos.betweenClosedStream(area)
                 .filter(pos -> area.contains(Vec3.atCenterOf(pos)))
-                .map(pos -> Pair.of(pos.immutable(), Math.abs(soundPos.distanceTo(Vec3.atCenterOf(pos)) - calculated)))
-                .sorted(Comparator.comparingDouble(Pair::getValue))
-                .map(Pair::getKey)
-                .findFirst()
+                .map(BlockPos::immutable)
+                .min(Comparator.comparingDouble(pos -> Math.abs(Utils.horizontalDistance(soundPos, Vec3.atBottomCenterOf(pos)) - calculated)))
                 .ifPresent(pos -> candidateScores.computeIfAbsent(pos, _ -> new AtomicInteger(0)).incrementAndGet());
         bestCandidates.clear();
         int bestScore = correctThreshold.value();

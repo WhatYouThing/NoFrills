@@ -1,7 +1,10 @@
 package nofrills.hud.clickgui;
 
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.core.*;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import nofrills.hud.clickgui.components.PlainLabel;
@@ -50,15 +53,11 @@ public final class Category extends FlowLayout {
                         return true;
                     }
                     if (f.options != null) {
-                        for (FlowLayout setting : f.options.settings) {
-                            for (UIComponent child : setting.children()) {
-                                if (child instanceof PlainLabel plainLabel) {
-                                    if (matchSearch(plainLabel.getText(), query) || matchSearch(plainLabel.getTooltip(), query)) {
-                                        return true;
-                                    }
-                                }
-                            }
-                        }
+                        return f.options.settings.stream()
+                                .flatMap(s -> s.children().stream())
+                                .filter(c -> c instanceof PlainLabel)
+                                .map(c -> (PlainLabel) c)
+                                .anyMatch(l -> matchSearch(l.getText(), query) || matchSearch(l.getTooltip(), query));
                     }
                     return false;
                 })

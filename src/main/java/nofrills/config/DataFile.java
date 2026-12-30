@@ -1,5 +1,6 @@
 package nofrills.config;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import nofrills.misc.Utils;
@@ -55,6 +56,18 @@ public class DataFile {
 
     public JsonObject get() {
         return this.data;
+    }
+
+    public JsonElement get(String memberName) {
+        return this.data.get(memberName);
+    }
+
+    public boolean has(String memberName) {
+        return this.data.has(memberName);
+    }
+
+    public void add(String property, JsonElement value) {
+        this.data.add(property, value);
     }
 
     public void set(JsonObject newData) {

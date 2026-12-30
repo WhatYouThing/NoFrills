@@ -55,7 +55,7 @@ public class HoneycombTimer {
                 List<Entity> otherEntities = Utils.getOtherEntities(event.entity, 1.0, 6.0, 1.0, Utils::isNormalOrSkullMob);
                 Entity closest = !otherEntities.isEmpty() ? otherEntities.getFirst() : null;
                 if (closest != null) {
-                    mobCache.add(event.entity);
+                    mobCache.add(closest);
                 }
             } else if (event.namePlain.startsWith(Symbols.CRITTER + " Critter in: ")) {
                 if (!data.get().has("waypoints")) {
@@ -94,8 +94,7 @@ public class HoneycombTimer {
             List<Honeycomb> list = new ArrayList<>();
             long now = Instant.now().toEpochMilli();
             for (String area : areas) {
-                List<JsonElement> areaWaypoints = waypoints.stream()
-                        .filter(e -> e.getAsJsonObject().get("area").getAsString().equals(area)).toList();
+                List<JsonElement> areaWaypoints = waypoints.stream().filter(e -> e.getAsJsonObject().get("area").getAsString().equals(area)).toList();
                 for (int i = 0; i < areaWaypoints.size(); i++) {
                     JsonObject waypoint = areaWaypoints.get(i).getAsJsonObject();
                     long timestamp = waypoint.get("timestamp").getAsLong();

@@ -7,8 +7,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import nofrills.events.AttackEntityEvent;
+import nofrills.events.SlotBeforeClickEvent;
 import nofrills.features.general.ItemProtection;
-import nofrills.hud.HudManager;
 import nofrills.misc.DungeonUtil;
 import nofrills.misc.Utils;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,10 +26,10 @@ public abstract class MultiPlayerGameModeMixin {
         eventBus.post(new AttackEntityEvent(entity));
     }
 
-    @Inject(method = "handleContainerInput", at = @At("HEAD"))
+    @Inject(method = "handleContainerInput", at = @At("HEAD"), cancellable = true)
     private void onBeforeHandleInput(int containerId, int slotNum, int buttonNum, ContainerInput containerInput, Player player, CallbackInfo ci) {
-        if (HudManager.petDisplay.isActive()) {
-            HudManager.petDisplay.handleInput(slotNum, buttonNum, containerInput);
+        if (eventBus.post(new SlotBeforeClickEvent(containerId, slotNum, buttonNum, containerInput, player.containerMenu)).isCancelled()) {
+            ci.cancel();
         }
     }
 

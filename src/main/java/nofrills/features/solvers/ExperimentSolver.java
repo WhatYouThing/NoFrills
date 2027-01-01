@@ -1,7 +1,7 @@
 package nofrills.features.solvers;
 
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.DyeItem;
@@ -52,8 +52,8 @@ public class ExperimentSolver {
     }
 
     public static ExperimentType getExperimentType() {
-        if (mc.gui.screen() instanceof ContainerScreen container && Utils.isOnPrivateIsland()) {
-            String title = container.getTitle().getString();
+        if (mc.gui.screen() instanceof AbstractContainerScreen<?> container) {
+            String title = Utils.toPlain(container.getTitle());
             if (title.startsWith("Chronomatron (")) return ExperimentType.Chronomatron;
             if (title.startsWith("Ultrasequencer (")) return ExperimentType.Ultrasequencer;
             if (title.startsWith("Superpairs (")) return ExperimentType.Superpairs;

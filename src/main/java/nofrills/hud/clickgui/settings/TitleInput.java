@@ -17,17 +17,26 @@ import java.util.function.Consumer;
 
 public final class TitleInput extends InnerSettings {
 
-    public TitleInput(String name, String currentTitle, String defaultTitle, int currentFadeInTicks, int defaultFadeInTicks, int currentStayTicks, int defaultStayTicks, int currentFadeOutTicks, int defaultFadeOutTicks, boolean currentVanilla, boolean defaultVanilla, String tooltip, Consumer<String> titleCallback, Consumer<Integer> fadeInCallback, Consumer<Integer> stayCallback, Consumer<Integer> fadeOutCallback, Consumer<Boolean> vanillaCallback) {
+    public TitleInput(String name, String currentTitle, String defaultTitle, String currentSubtitle, String defaultSubtitle, int currentFadeInTicks, int defaultFadeInTicks, int currentStayTicks, int defaultStayTicks, int currentFadeOutTicks, int defaultFadeOutTicks, boolean currentVanilla, boolean defaultVanilla, String tooltip, Consumer<String> titleCallback, Consumer<String> subtitleCallback, Consumer<Integer> fadeInCallback, Consumer<Integer> stayCallback, Consumer<Integer> fadeOutCallback, Consumer<Boolean> vanillaCallback) {
         List<FlowLayout> list = new ArrayList<>();
         FlowLayout previewLayout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
         previewLayout.padding(Insets.of(5)).horizontalAlignment(HorizontalAlignment.LEFT);
-        PlainLabel previewLabel = new PlainLabel(Component.literal("Text Preview").withColor(0xffffff));
+        PlainLabel previewLabel = new PlainLabel(Component.literal("Title Preview").withColor(0xffffff));
         previewLabel.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
         PlainLabel outputLabel = new PlainLabel(Utils.ofUserFormatted(currentTitle));
         outputLabel.verticalTextAlignment(VerticalAlignment.CENTER).verticalSizing(Sizing.fixed(20));
         previewLayout.child(previewLabel);
         previewLayout.child(outputLabel);
         list.add(previewLayout);
+        FlowLayout subtitlePreviewLayout = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+        subtitlePreviewLayout.padding(Insets.of(5)).horizontalAlignment(HorizontalAlignment.LEFT);
+        PlainLabel subtitlePreviewLabel = new PlainLabel(Component.literal("Subtitle Preview").withColor(0xffffff));
+        subtitlePreviewLabel.verticalTextAlignment(VerticalAlignment.CENTER).margins(Insets.of(0, 0, 0, 5)).verticalSizing(Sizing.fixed(20));
+        PlainLabel subtitleOutputLabel = new PlainLabel(Utils.ofUserFormatted(currentSubtitle));
+        subtitleOutputLabel.verticalTextAlignment(VerticalAlignment.CENTER).verticalSizing(Sizing.fixed(20));
+        subtitlePreviewLayout.child(subtitlePreviewLabel);
+        subtitlePreviewLayout.child(subtitleOutputLabel);
+        list.add(subtitlePreviewLayout);
         list.add(new TextInput(
                 "Title Text",
                 currentTitle,
@@ -36,6 +45,16 @@ public final class TitleInput extends InnerSettings {
                 s -> {
                     outputLabel.text(Utils.ofUserFormatted(s));
                     titleCallback.accept(s);
+                }
+        ));
+        list.add(new TextInput(
+                "Subtitle Text",
+                currentSubtitle,
+                defaultSubtitle,
+                "The text displayed on the subtitle. You can use the \"&\" character to insert formatting codes.",
+                s -> {
+                    subtitleOutputLabel.text(Utils.ofUserFormatted(s));
+                    subtitleCallback.accept(s);
                 }
         ));
         list.add(new SliderInt(
@@ -83,6 +102,8 @@ public final class TitleInput extends InnerSettings {
                 name,
                 setting.title().value(),
                 setting.title().getDefault().getAsString(),
+                setting.subtitle().value(),
+                setting.subtitle().getDefault().getAsString(),
                 setting.fadeIn().value(),
                 setting.fadeIn().getDefault().getAsInt(),
                 setting.stay().value(),
@@ -93,6 +114,7 @@ public final class TitleInput extends InnerSettings {
                 setting.vanilla().getDefault().getAsBoolean(),
                 tooltip,
                 s -> setting.title().set(s),
+                s -> setting.subtitle().set(s),
                 i -> setting.fadeIn().set(i),
                 i -> setting.stay().set(i),
                 i -> setting.fadeOut().set(i),

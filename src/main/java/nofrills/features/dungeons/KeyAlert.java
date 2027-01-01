@@ -45,14 +45,7 @@ public class KeyAlert {
             Matcher matcher = keyNamePattern.matcher(event.namePlain);
             if (!matcher.matches()) return;
             String key = matcher.group("key");
-            Utils.showTitle(
-                    droppedTitle.title().value().replace("{key}", getKeyColor(key) + key + " Key"),
-                    "",
-                    droppedTitle.fadeIn().value(),
-                    droppedTitle.stay().value(),
-                    droppedTitle.fadeOut().value(),
-                    droppedTitle.vanilla().value()
-            );
+            droppedTitle.show(s -> s.replace("{key}", getKeyColor(key) + key + " Key"));
             droppedSound.play();
             keyCache.add(event.entity);
         }
@@ -64,14 +57,7 @@ public class KeyAlert {
             Matcher matcher = keyObtainPattern.matcher(event.msg());
             if (!matcher.matches()) return;
             String key = matcher.group("key");
-            Utils.showTitle(
-                    obtainedTitle.title().value().replace("{key}", getKeyColor(key) + key + " Key"),
-                    "",
-                    obtainedTitle.fadeIn().value(),
-                    obtainedTitle.stay().value(),
-                    obtainedTitle.fadeOut().value(),
-                    obtainedTitle.vanilla().value()
-            );
+            obtainedTitle.show(s -> s.replace("{key}", getKeyColor(key) + key + " Key"));
             obtainedSound.play();
         }
     }

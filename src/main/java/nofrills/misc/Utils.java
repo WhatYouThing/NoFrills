@@ -57,7 +57,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import nofrills.config.SettingTitle;
 import nofrills.features.misc.StreamerMode;
 import nofrills.hud.HudManager;
 import nofrills.mixin.AbstractContainerScreenAccessor;
@@ -117,12 +116,12 @@ public class Utils {
             mc.gui.hud.setSubtitle(subtitle);
             mc.gui.hud.setTimes(fadeInTicks, stayTicks, fadeOutTicks);
         } else {
-            HudManager.setCustomTitle(title, stayTicks);
+            HudManager.setCustomTitle(title, subtitle, stayTicks);
         }
     }
 
     public static void showTitle(String title, String subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks, boolean vanilla) {
-        showTitle(ofUserFormatted(title), ofUserFormatted(subtitle), fadeInTicks, stayTicks, fadeOutTicks, vanilla);
+        showTitle(Component.literal(title), Component.literal(subtitle), fadeInTicks, stayTicks, fadeOutTicks, vanilla);
     }
 
     public static void showTitle(MutableComponent title, MutableComponent subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks) {
@@ -131,10 +130,6 @@ public class Utils {
 
     public static void showTitle(String title, String subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks) {
         showTitle(title, subtitle, fadeInTicks, stayTicks, fadeOutTicks, true);
-    }
-
-    public static void showTitle(SettingTitle setting) {
-        showTitle(ofUserFormatted(setting.title().value()), Component.empty(), setting.fadeIn().value(), setting.stay().value(), setting.fadeOut().value(), setting.vanilla().value());
     }
 
     public static boolean isNearlyEqual(double a, double b, double eps) {

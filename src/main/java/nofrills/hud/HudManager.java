@@ -20,6 +20,7 @@ public class HudManager {
     public static final DungeonMap dungeonMap = new DungeonMap();
     public static final PickaxeAbilityTimer pickAbilityTimer = new PickaxeAbilityTimer();
     public static final CustomTitleContainer customTitleContainer = new CustomTitleContainer();
+    public static final CustomSubtitleContainer customSubtitleContainer = new CustomSubtitleContainer();
     public static final List<HudElement> elements = List.of(
             new FPS(),
             new TPS(),
@@ -61,7 +62,8 @@ public class HudManager {
             new Equipment(),
             dungeonMap,
             pickAbilityTimer,
-            customTitleContainer
+            customTitleContainer,
+            customSubtitleContainer
     );
 
     private static CustomTitle currentTitle = new CustomTitle(Component.empty(), 0);
@@ -90,8 +92,12 @@ public class HudManager {
         }
     }
 
+    public static void setCustomTitle(MutableComponent title, MutableComponent subtitle, int ticks) {
+        currentTitle = new CustomTitle(title, subtitle, ticks);
+    }
+
     public static void setCustomTitle(MutableComponent text, int ticks) {
-        currentTitle = new CustomTitle(text, ticks);
+        setCustomTitle(text, Component.empty(), ticks);
     }
 
     public static void setCustomTitle(String text, int ticks) {
@@ -190,13 +196,20 @@ public class HudManager {
     }
 
     public static class CustomTitle {
-        public MutableComponent text;
+        public MutableComponent title;
+        public MutableComponent subtitle;
         public int ticks;
 
-        public CustomTitle(MutableComponent text, int ticks) {
-            this.text = text;
+        public CustomTitle(MutableComponent title, MutableComponent subtitle, int ticks) {
+            this.title = title;
+            this.subtitle = subtitle;
             this.ticks = ticks;
-            customTitleContainer.setText(text);
+            customTitleContainer.setText(title);
+            customSubtitleContainer.setText(subtitle);
+        }
+
+        public CustomTitle(MutableComponent title, int ticks) {
+            this(title, Component.empty(), ticks);
         }
 
         public boolean isActive() {
@@ -208,6 +221,7 @@ public class HudManager {
                 this.ticks--;
                 if (this.ticks == 0) {
                     customTitleContainer.setDefaultText();
+                    customSubtitleContainer.setDefaultText();
                 }
             }
         }
@@ -215,17 +229,25 @@ public class HudManager {
         public void reset() {
             this.ticks = 0;
             customTitleContainer.setDefaultText();
+            customSubtitleContainer.setDefaultText();
         }
 
         public void draw(GuiGraphicsExtractor context) {
-            if (customTitleContainer.isActive()) return;
+            if (customTitleContainer.isActive() || customSubtitleContainer.isActive()) return;
             context.pose().pushMatrix();
-            context.pose().translate(context.guiWidth() * 0.5f, context.guiHeight() * 0.5f);
+            context.pose().translate(context.guiWidth() / 2.0f, context.guiHeight() / 2.0f);
             context.pose().pushMatrix();
             context.pose().scale(4.0F, 4.0F);
-            int width = mc.font.width(this.text);
-            context.textWithBackdrop(mc.font, this.text, -width / 2, -context.guiHeight() / 20, width, -1);
+            int titleWidth = mc.font.width(this.title);
+            context.textWithBackdrop(mc.font, this.title, -titleWidth / 2, -context.guiHeight() / 20, titleWidth, -1);
             context.pose().popMatrix();
+            if (this.subtitle != null) {
+                context.pose().pushMatrix();
+                context.pose().scale(2.0F, 2.0F);
+                int subtitleWidth = mc.font.width(this.subtitle);
+                context.textWithBackdrop(mc.font, this.subtitle, -subtitleWidth / 2, context.guiHeight() / 30, subtitleWidth, -1);
+                context.pose().popMatrix();
+            }
             context.pose().popMatrix();
         }
     }

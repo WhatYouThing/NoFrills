@@ -8,7 +8,6 @@ import nofrills.events.EventListener;
 import nofrills.events.ServerJoinEvent;
 import nofrills.events.WorldTickEvent;
 import nofrills.misc.SlayerUtil;
-import nofrills.misc.Utils;
 
 @EventListener
 public class SpawnAlert {
@@ -23,7 +22,7 @@ public class SpawnAlert {
     private static void onTick(WorldTickEvent event) {
         if (instance.isActive()) {
             if (!spawned && SlayerUtil.isBossAlive()) {
-                Utils.showTitle(title);
+                title.show();
                 sound.play();
                 spawned = true;
             } else if (!SlayerUtil.isBossAlive()) {

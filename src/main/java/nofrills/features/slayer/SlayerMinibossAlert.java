@@ -1,7 +1,6 @@
 package nofrills.features.slayer;
 
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import nofrills.config.Feature;
 import nofrills.config.SettingSound;
@@ -29,14 +28,7 @@ public class SlayerMinibossAlert {
             if (!matcher.matches()) return;
             String name = matcher.group("name");
             Utils.getStyle(event.message, s -> s.trim().equals(name)).ifPresent(style -> {
-                Utils.showTitle(
-                        Utils.ofUserFormatted(title.title().value().replace("{name}", name)).setStyle(style),
-                        Component.empty(),
-                        title.fadeIn().value(),
-                        title.stay().value(),
-                        title.fadeOut().value(),
-                        title.vanilla().value()
-                );
+                title.showRaw(s -> Utils.ofUserFormatted(s.replace("{name}", name)).setStyle(style));
                 sound.play();
             });
         }

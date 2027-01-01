@@ -57,7 +57,7 @@ public class ScoreCalculator {
             Utils.sendMessage(msg.value());
         }
         if (doTitle.value()) {
-            Utils.showTitle(title);
+            title.show();
             Utils.playSound(sound.sound().value(), sound.volume().valueFloat(), sound.pitch().valueFloat());
         }
     }

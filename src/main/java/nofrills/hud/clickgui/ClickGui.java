@@ -416,16 +416,17 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                         new Module("Instant Fog", InstantFog.instance, "Makes the thick underwater fog disappear instantly."),
                         new Module("Shard Tracker", ShardTracker.instance, "Tracks obtained shards for you and displays information with a HUD element.", ShardTracker.buildSettings()),
                         new Module("Huntaxe Lock", HuntaxeLock.instance, "Requires you to double right click with your Huntaxe to be able to open the GUI."),
-                        new Module("Honeycomb Timer", HoneycombTimer.instance, "Adds timers, beacons, and chat reminders for the Pots of Honeycomb you use on protected trees.", new SettingsScreen(List.of(
+                        new Module("Honeycomb Timer", HoneycombTimer.instance, "Adds timers, beacons, and chat reminders for the pots of honeycomb you use on protected trees.", new SettingsScreen(List.of(
                                 new ColorPicker("Color", HoneycombTimer.color, "The color of the honeycomb beacon highlight."),
                                 new SliderDouble("Text Scale", 0.0, 1.0, 0.01, HoneycombTimer.scale, "The scale of the honeycomb timer text."),
                                 new Toggle("Play Sound", HoneycombTimer.playSound, "Plays a sound effect once a honeycomb is ready to collect."),
-                                new SoundInput("Sound", HoneycombTimer.sound, "The sound to play."),
-                                new Toggle("Glow Mobs", HoneycombTimer.glow, "Applies a glow to mobs spawned by your honeycombs."),
-                                new ColorPicker("Glow Color", HoneycombTimer.glowColor, "The color of the mob glow.")
+                                new SoundInput("Sound", HoneycombTimer.sound, "The sound to play.")
                         ))),
                         new Module("Elusive Highlight", ElusiveHighlight.instance, "Adds a glow effect to elusive mobs.", new SettingsScreen(List.of(
                                 new ColorPicker("Color", ElusiveHighlight.color, "The color of the glow.")
+                        ))),
+                        new Module("Honeycomb Glow", HoneycombGlow.instance, "Applies a glow effect to mobs spawned by honey trees.", new SettingsScreen(List.of(
+                                new ColorPicker("Color", HoneycombGlow.color, "The color of the glow.")
                         )))
                 )),
                 new Category("Dungeons", List.of(

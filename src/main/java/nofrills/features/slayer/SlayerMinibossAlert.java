@@ -37,7 +37,7 @@ public class SlayerMinibossAlert {
                         title.fadeOut().value(),
                         title.vanilla().value()
                 );
-                Utils.playSound(sound);
+                sound.play();
             });
         }
     }

@@ -419,6 +419,8 @@ public class ClickGui extends BaseOwoScreen<FlowLayout> {
                         new Module("Honeycomb Timer", HoneycombTimer.instance, "Adds timers, beacons, and chat reminders for the Pots of Honeycomb you use on protected trees.", new SettingsScreen(List.of(
                                 new ColorPicker("Color", HoneycombTimer.color, "The color of the honeycomb beacon highlight."),
                                 new SliderDouble("Text Scale", 0.0, 1.0, 0.01, HoneycombTimer.scale, "The scale of the honeycomb timer text."),
+                                new Toggle("Play Sound", HoneycombTimer.playSound, "Plays a sound effect once a honeycomb is ready to collect."),
+                                new SoundInput("Sound", HoneycombTimer.sound, "The sound to play."),
                                 new Toggle("Glow Mobs", HoneycombTimer.glow, "Applies a glow to mobs spawned by your honeycombs."),
                                 new ColorPicker("Glow Color", HoneycombTimer.glowColor, "The color of the mob glow.")
                         ))),

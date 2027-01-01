@@ -57,7 +57,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import nofrills.config.SettingSound;
 import nofrills.config.SettingTitle;
 import nofrills.features.misc.StreamerMode;
 import nofrills.hud.HudManager;
@@ -174,10 +173,6 @@ public class Utils {
     public static void playSound(String event, float volume, float pitch) {
         if (event.isBlank()) return;
         playSound(SoundEvent.createVariableRangeEvent(Identifier.parse(event)), volume, pitch);
-    }
-
-    public static void playSound(SettingSound setting) {
-        playSound(setting.sound().value(), setting.volume().valueFloat(), setting.pitch().valueFloat());
     }
 
     public static void sendMessage(String message) {

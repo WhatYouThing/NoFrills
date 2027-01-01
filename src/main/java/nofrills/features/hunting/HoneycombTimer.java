@@ -8,6 +8,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import nofrills.config.*;
@@ -30,6 +31,8 @@ public class HoneycombTimer {
 
     public static final SettingColor color = new SettingColor(RenderColor.fromFormat(ChatFormatting.GREEN).withAlpha(0.33f), "color", instance);
     public static final SettingDouble scale = new SettingDouble(0.5, "scale", instance);
+    public static final SettingBool playSound = new SettingBool(false, "playSound", instance);
+    public static final SettingSound sound = new SettingSound(SoundEvents.NOTE_BLOCK_PLING, 1.0, 1.0, "sound", instance);
     public static final SettingBool glow = new SettingBool(false, "glow", instance);
     public static final SettingColor glowColor = new SettingColor(RenderColor.fromFormat(ChatFormatting.YELLOW), "glowColor", instance);
 
@@ -102,6 +105,9 @@ public class HoneycombTimer {
                         Utils.infoRaw(Component.literal(Utils.format("Honeycomb #{} on island {} is now ready.", i + 1, area))
                                 .withStyle(ChatFormatting.GREEN)
                         );
+                        if (playSound.value()) {
+                            sound.play();
+                        }
                         waypoint.addProperty("done", true);
                     }
                     if (area.equals(SkyblockData.getArea())) {

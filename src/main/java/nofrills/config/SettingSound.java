@@ -2,6 +2,7 @@ package nofrills.config;
 
 import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
+import nofrills.misc.Utils;
 
 public record SettingSound(SettingString sound, SettingDouble volume, SettingDouble pitch) {
 
@@ -19,5 +20,9 @@ public record SettingSound(SettingString sound, SettingDouble volume, SettingDou
 
     public SettingSound(Holder.Reference<SoundEvent> defaultSound, double defaultVolume, double defaultPitch, String key, Feature instance) {
         this(defaultSound.value(), defaultVolume, defaultPitch, key, instance);
+    }
+
+    public void play() {
+        Utils.playSound(this.sound.value(), this.volume.valueFloat(), this.pitch.valueFloat());
     }
 }

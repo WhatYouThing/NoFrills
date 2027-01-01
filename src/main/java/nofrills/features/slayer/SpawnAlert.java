@@ -24,7 +24,7 @@ public class SpawnAlert {
         if (instance.isActive()) {
             if (!spawned && SlayerUtil.isBossAlive()) {
                 Utils.showTitle(title);
-                Utils.playSound(sound);
+                sound.play();
                 spawned = true;
             } else if (!SlayerUtil.isBossAlive()) {
                 spawned = false;

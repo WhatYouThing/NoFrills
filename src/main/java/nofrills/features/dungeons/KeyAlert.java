@@ -53,7 +53,7 @@ public class KeyAlert {
                     droppedTitle.fadeOut().value(),
                     droppedTitle.vanilla().value()
             );
-            Utils.playSound(droppedSound);
+            droppedSound.play();
             keyCache.add(event.entity);
         }
     }
@@ -72,7 +72,7 @@ public class KeyAlert {
                     obtainedTitle.fadeOut().value(),
                     obtainedTitle.vanilla().value()
             );
-            Utils.playSound(obtainedSound);
+            obtainedSound.play();
         }
     }
 
